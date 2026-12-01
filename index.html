@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O.R.I.O.N. - Calculadora de Materiais de Genshin Impact</title>
+<style>
+  :root {
+    --fundo: #12141f;
+    --card: #1c2033;
+    --card2: #252a42;
+    --dourado: #e8c872;
+    --texto: #eef0f7;
+    --suave: #9aa0b8;
+    --destaque: #6c8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--fundo);
+    color: var(--texto);
+    line-height: 1.5;
+  }
+  header {
+    text-align: center;
+    padding: 32px 16px 16px;
+    background: linear-gradient(180deg, #1d2240, var(--fundo));
+  }
+  header h1 { color: var(--dourado); font-size: 2rem; letter-spacing: 4px; }
+  header p { color: var(--suave); margin-top: 8px; }
+  nav {
+    display: flex; justify-content: center; gap: 8px;
+    padding: 12px; flex-wrap: wrap;
+  }
+  nav button {
+    background: var(--card); color: var(--texto);
+    border: 1px solid var(--card2); padding: 10px 18px;
+    border-radius: 8px; cursor: pointer; font-size: 1rem;
+  }
+  nav button.ativo { background: var(--destaque); border-color: var(--destaque); }
+  main { max-width: 900px; margin: 0 auto; padding: 16px; }
+  section { display: none; }
+  section.ativa { display: block; }
+  .card {
+    background: var(--card); border-radius: 12px;
+    padding: 20px; margin-bottom: 16px;
+    border: 1px solid var(--card2);
+  }
+  .card h2 { color: var(--dourado); margin-bottom: 12px; font-size: 1.3rem; }
+  label { display: block; margin: 12px 0 4px; color: var(--suave); font-size: 0.9rem; }
+  select, input[type=number], input[type=text] {
+    width: 100%; padding: 10px; border-radius: 8px;
+    border: 1px solid var(--card2); background: var(--fundo);
+    color: var(--texto); font-size: 1rem;
+  }
+  .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .botao {
+    margin-top: 16px; width: 100%; padding: 12px;
+    background: var(--dourado); color: #1a1a1a; border: none;
+    border-radius: 8px; font-size: 1.05rem; font-weight: bold; cursor: pointer;
+  }
+  .botao:hover { filter: brightness(1.1); }
+  .botao.secundario { background: var(--card2); color: var(--texto); }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--card2); }
+  th { color: var(--suave); font-weight: normal; font-size: 0.85rem; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .etiqueta {
+    display: inline-block; padding: 2px 10px; border-radius: 20px;
+    background: var(--card2); font-size: 0.8rem; color: var(--suave);
+  }
+  .aviso { color: var(--suave); font-size: 0.85rem; margin-top: 12px; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .mini {
+    background: var(--card2); border-radius: 10px; padding: 12px;
+    cursor: pointer; border: 1px solid transparent;
+  }
+  .mini:hover { border-color: var(--dourado); }
+  .mini strong { display: block; color: var(--texto); }
+  .mini span { color: var(--suave); font-size: 0.85rem; }
+  .check { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--card2); }
+  .check input { width: 20px; height: 20px; }
+  .check.feito span { text-decoration: line-through; color: var(--suave); }
+  footer { text-align: center; padding: 24px; color: var(--suave); font-size: 0.8rem; }
+  @media (max-width: 600px) { .linha { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>O.R.I.O.N.</h1>
+  <p>Organizador de Recursos e Itens Online de Nossos personagens · Genshin Impact</p>
+</header>
+
+<nav>
+  <button class="ativo" data-aba="calc">Calculadora</button>
+  <button data-aba="personagens">Personagens</button>
+  <button data-aba="dominios">Domínios por dia</button>
+  <button data-aba="lista">Minha lista</button>
+</nav>
+
+<main>
+
+  <!-- ABA: CALCULADORA -->
+  <section id="calc" class="ativa">
+
+    <!-- Importar da conta pelo Enka.Network -->
+    <div class="card">
+      <h2>Importar da minha conta</h2>
+      <label for="campoUid">Seu UID do Genshin</label>
+      <input type="text" id="campoUid" inputmode="numeric" placeholder="Ex.: 800000000" maxlength="10">
+      <button class="botao" id="btnBuscarUid">Buscar meus personagens</button>
+      <div id="statusUid" class="aviso"></div>
+      <div id="contaJogador" class="grade" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Escolha o personagem</h2>
+      <label for="selPersonagem">Personagem</label>
+      <select id="selPersonagem"></select>
+      <div id="infoPersonagem" class="aviso"></div>
+
+      <label>Nível do personagem</label>
+      <div class="linha">
+        <div><label for="lvAtual">Atual</label>
+          <select id="lvAtual"></select></div>
+        <div><label for="lvAlvo">Desejado</label>
+          <select id="lvAlvo"></select></div>
+      </div>
+
+      <label>Talentos (ataque normal, habilidade e supremo)</label>
+      <div class="linha">
+        <div><label for="talAtual">Nível atual</label>
+          <input type="number" id="talAtual" min="1" max="10" value="1"></div>
+        <div><label for="talAlvo">Nível desejado</label>
+          <input type="number" id="talAlvo" min="1" max="10" value="10"></div>
+      </div>
+      <div class="aviso">O cálculo considera os três talentos no mesmo nível.</div>
+
+      <button class="botao" id="btnCalcular">Calcular materiais</button>
+    </div>
+
+    <div class="card" id="resultado" style="display:none">
+      <h2>Você vai precisar de:</h2>
+      <div id="tabelaResultado"></div>
+      <button class="botao secundario" id="btnSalvar">Salvar na minha lista</button>
+    </div>
+  </section>
+
+  <!-- ABA: PERSONAGENS -->
+  <section id="personagens">
+    <div class="card">
+      <h2>Personagens</h2>
+      <input type="text" id="busca" placeholder="Buscar por nome ou elemento...">
+      <div class="grade" id="gradePersonagens" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <!-- ABA: DOMINIOS -->
+  <section id="dominios">
+    <div class="card">
+      <h2>Domínios de talento por dia da semana</h2>
+      <label for="selDia">Dia</label>
+      <select id="selDia"></select>
+      <div id="listaDia" style="margin-top:12px"></div>
+      <div class="aviso">Aos domingos todos os domínios estão abertos. O dia do servidor reinicia às 4h da manhã.</div>
+    </div>
+  </section>
+
+  <!-- ABA: LISTA -->
+  <section id="lista">
+    <div class="card">
+      <h2>Minha lista de farm</h2>
+      <div id="minhaLista"></div>
+      <button class="botao secundario" id="btnLimpar">Limpar lista</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Projeto de fã, sem ligação com a HoYoverse. Genshin Impact é marca da HoYoverse.<br>
+  Dados de conta fornecidos por Enka.Network. Confira sempre os valores no jogo, pois podem mudar em atualizações.
+</footer>
+
+<script>
+/* =====================================================
+   DADOS DO JOGO
+   Aqui ficam os personagens e as tabelas de custo.
+   Para adicionar um personagem novo, copie uma linha da
+   lista PERSONAGENS e mude os dados. Se quiser importar
+   esse personagem pelo UID, adicione também o ID dele em
+   ID_PARA_NOME, mais abaixo.
+   ===================================================== */
+
+// Custos de ascensão do personagem (6 fases)
+const ASCENSOES = [
+  { fase: 1, nivelMax: 20, mora: 20000, gemaTier: 0, gema: 1, local: 0, chefe: 0, comum: 3 },
+  { fase: 2, nivelMax: 40, mora: 40000, gemaTier: 1, gema: 3, local: 2, chefe: 2, comum: 15 },
+  { fase: 3, nivelMax: 50, mora: 60000, gemaTier: 1, gema: 6, local: 4, chefe: 4, comum: 12 },
+  { fase: 4, nivelMax: 60, mora: 80000, gemaTier: 2, gema: 3, local: 8, chefe: 8, comum: 18 },
+  { fase: 5, nivelMax: 70, mora: 100000, gemaTier: 2, gema: 6, local: 12, chefe: 12, comum: 12 },
+  { fase: 6, nivelMax: 80, mora: 120000, gemaTier: 3, gema: 6, local: 20, chefe: 20, comum: 24 }
+];
+
+// Os níveis em que o personagem precisa ascender
+const NIVEIS_ASCENSAO = [20, 40, 50, 60, 70, 80];
+
+// Custos para subir talento: de nível N-1 para N
+const TALENTOS = {
+  2:  { livro: [0, 3],  comum: 6,  semanal: 0, mora: 12500 },
+  3:  { livro: [1, 2],  comum: 3,  semanal: 0, mora: 17500 },
+  4:  { livro: [1, 4],  comum: 4,  semanal: 0, mora: 25000 },
+  5:  { livro: [1, 6],  comum: 6,  semanal: 0, mora: 30000 },
+  6:  { livro: [1, 9],  comum: 9,  semanal: 0, mora: 37500 },
+  7:  { livro: [2, 4],  comum: 4,  semanal: 1, mora: 120000 },
+  8:  { livro: [2, 6],  comum: 6,  semanal: 1, mora: 260000 },
+  9:  { livro: [2, 12], comum: 9,  semanal: 2, mora: 450000 },
+  10: { livro: [2, 16], comum: 12, semanal: 2, mora: 700000 }
+};
+// Obs: estes valores são uma aproximação didática. Confira as
+// tabelas oficiais (wikis) e ajuste aqui se quiser exatidão.
+
+const NOMES_GEMA = ["Fragmento", "Pedaço", "Fragmento maior", "Gema"];
+const NOMES_LIVRO = ["Ensinamentos", "Diretrizes", "Filosofias"];
+
+// Experiência acumulada por nível (aproximação)
+const EXP_ACUMULADA = {
+  1: 0, 20: 120175, 40: 578325, 50: 1195925, 60: 1998150,
+  70: 3032775, 80: 4375225, 90: 6025475
+};
+
+const DIAS = ["Segunda, Quinta e Domingo", "Terça, Sexta e Domingo", "Quarta, Sábado e Domingo"];
+const NOMES_DIAS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+
+// Cada personagem tem: nome, elemento, raridade, região,
+// grupo de dias do domínio de talento (0, 1 ou 2),
+// livro, material de chefe, material local, comum e semanal.
+const PERSONAGENS = [
+  { nome: "Hu Tao", elemento: "Pyro", raridade: 5, regiao: "Liyue", grupo: 0, livro: "Diligência", chefe: "Cinzas do Pyro (Chefe)", local: "Flor de Seda", comum: "Máscaras", semanal: "Presa de Lua Lobo" },
+  { nome: "Raiden Shogun", elemento: "Electro", raridade: 5, regiao: "Inazuma", grupo: 2, livro: "Ouro", chefe: "Cristal de Raio", local: "Amakumo Fruit", comum: "Pergaminhos", semanal: "Garra do Tigre" },
+  { nome: "Zhongli", elemento: "Geo", raridade: 5, regiao: "Liyue", grupo: 2, livro: "Ouro", chefe: "Pedra Prismática", local: "Cor Lapis", comum: "Insígnias", semanal: "Coroa de Pedra" },
+  { nome: "Furina", elemento: "Hydro", raridade: 5, regiao: "Fontaine", grupo: 1, livro: "Justiça", chefe: "Gota de Hydro", local: "Lumidouce Bell", comum: "Insígnias", semanal: "Lágrima de Mar" },
+  { nome: "Nahida", elemento: "Dendro", raridade: 5, regiao: "Sumeru", grupo: 0, livro: "Sabedoria", chefe: "Semente de Dendro", local: "Kalpalata Lotus", comum: "Pergaminhos", semanal: "Lágrima da Sabedoria" },
+  { nome: "Xiangling", elemento: "Pyro", raridade: 4, regiao: "Liyue", grupo: 1, livro: "Diligência", chefe: "Cinzas do Pyro (Chefe)", local: "Flor de Seda", comum: "Máscaras", semanal: "Presa de Lua Lobo" },
+  { nome: "Bennett", elemento: "Pyro", raridade: 4, regiao: "Mondstadt", grupo: 0, livro: "Resistência", chefe: "Cinzas do Pyro (Chefe)", local: "Calla Lily", comum: "Insígnias", semanal: "Presa de Lua Lobo" },
+  { nome: "Kaeya", elemento: "Cryo", raridade: 4, regiao: "Mondstadt", grupo: 1, livro: "Resistência", chefe: "Gelo Eterno", local: "Cecilia", comum: "Insígnias", semanal: "Presa de Lua Lobo" },
+  { nome: "Fischl", elemento: "Electro", raridade: 4, regiao: "Mondstadt", grupo: 2, livro: "Liberdade", chefe: "Cristal de Raio", local: "Dendrobium", comum: "Flechas", semanal: "Presa de Lua Lobo" },
+  { nome: "Xingqiu", elemento: "Hydro", raridade: 4, regiao: "Liyue", grupo: 1, livro: "Ouro", chefe: "Gota de Hydro", local: "Silk Flower", comum: "Pergaminhos", semanal: "Coroa de Pedra" }
+];
+// OBS: os materiais acima são exemplos para você ver o site
+// funcionando. Corrija os nomes e adicione os demais personagens
+// usando uma wiki como referência.
+
+// Mapa de ID do personagem no jogo -> nome na lista PERSONAGENS.
+// Usado na importação pelo UID. Para descobrir o ID de outros
+// personagens, veja o arquivo store/characters.json no repositório
+// EnkaNetwork/API-docs no GitHub. Confira os IDs abaixo antes de confiar.
+const ID_PARA_NOME = {
+  10000046: "Hu Tao",
+  10000052: "Raiden Shogun",
+  10000030: "Zhongli",
+  10000089: "Furina",
+  10000073: "Nahida",
+  10000023: "Xiangling",
+  10000032: "Bennett",
+  10000015: "Kaeya",
+  10000031: "Fischl",
+  10000025: "Xingqiu"
+};
+
+/* =====================================================
+   FUNÇÕES
+   ===================================================== */
+
+const fmt = n => n.toLocaleString("pt-BR");
+let ultimoResultado = null;
+
+// ----- Navegação entre abas
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("ativo"));
+    document.querySelectorAll("section").forEach(s => s.classList.remove("ativa"));
+    btn.classList.add("ativo");
+    document.getElementById(btn.dataset.aba).classList.add("ativa");
+    if (btn.dataset.aba === "lista") mostrarLista();
+  });
+});
+
+// ----- Preenche seletores
+const selPers = document.getElementById("selPersonagem");
+const lvAtual = document.getElementById("lvAtual");
+const lvAlvo = document.getElementById("lvAlvo");
+
+PERSONAGENS.forEach((p, i) => {
+  const o = document.createElement("option");
+  o.value = i;
+  o.textContent = `${p.nome} (${p.elemento}, ${p.raridade}★)`;
+  selPers.appendChild(o);
+});
+
+const NIVEIS = [1, 20, 40, 50, 60, 70, 80, 90];
+NIVEIS.forEach(n => {
+  lvAtual.add(new Option("Nível " + n, n));
+  lvAlvo.add(new Option("Nível " + n, n));
+});
+lvAtual.value = 1;
+lvAlvo.value = 90;
+
+function mostrarInfo() {
+  const p = PERSONAGENS[selPers.value];
+  document.getElementById("infoPersonagem").innerHTML =
+    `<span class="etiqueta">${p.regiao}</span> <span class="etiqueta">${p.elemento}</span> ` +
+    `<span class="etiqueta">Talentos: ${DIAS[p.grupo]}</span>`;
+}
+selPers.addEventListener("change", mostrarInfo);
+mostrarInfo();
+
+// ----- Cálculo
+function calcular() {
+  const p = PERSONAGENS[selPers.value];
+  const de = parseInt(lvAtual.value);
+  const ate = parseInt(lvAlvo.value);
+  const tDe = parseInt(document.getElementById("talAtual").value) || 1;
+  const tAte = parseInt(document.getElementById("talAlvo").value) || 1;
+
+  if (ate < de) { alert("O nível desejado precisa ser maior que o atual."); return; }
+  if (tAte < tDe) { alert("O talento desejado precisa ser maior que o atual."); return; }
+
+  const total = {};
+  const somar = (nome, qtd) => {
+    if (qtd <= 0) return;
+    total[nome] = (total[nome] || 0) + qtd;
+  };
+
+  // Ascensões necessárias
+  ASCENSOES.forEach(a => {
+    const nivelInicial = NIVEIS_ASCENSAO[a.fase - 1];
+    if (nivelInicial >= de && nivelInicial < ate) {
+      somar("Mora", a.mora);
+      somar(`${p.elemento} - ${NOMES_GEMA[a.gemaTier]}`, a.gema);
+      somar(`Material local: ${p.local}`, a.local);
+      somar(`Material de chefe: ${p.chefe}`, a.chefe);
+      somar(`Material comum: ${p.comum}`, a.comum);
+    }
+  });
+
+  // EXP do personagem
+  const expDe = EXP_ACUMULADA[de] || 0;
+  const expAte = EXP_ACUMULADA[ate] || 0;
+  const expNecessaria = Math.max(0, expAte - expDe);
+  if (expNecessaria > 0) {
+    somar("EXP do personagem (pontos)", expNecessaria);
+    somar("Equivalente: Livros de Experiência épicos", Math.ceil(expNecessaria / 20000));
+    somar("Mora", Math.ceil(expNecessaria / 5));
+  }
+
+  // Talentos (3 talentos)
+  for (let n = tDe + 1; n <= tAte; n++) {
+    const t = TALENTOS[n];
+    if (!t) continue;
+    somar(`Livro de talento: ${NOMES_LIVRO[t.livro[0]]} de ${p.livro}`, t.livro[1] * 3);
+    somar(`Material comum: ${p.comum}`, t.comum * 3);
+    somar("Mora", t.mora * 3);
+    if (t.semanal > 0) somar(`Material semanal: ${p.semanal}`, t.semanal * 3);
+  }
+  if (tAte >= 10 && tDe < 10) somar("Coroa da Sabedoria", 3);
+
+  ultimoResultado = { personagem: p.nome, de, ate, tDe, tAte, total };
+  desenharResultado();
+}
+
+function desenharResultado() {
+  const r = ultimoResultado;
+  let html = `<p class="aviso">${r.personagem}: nível ${r.de} → ${r.ate} | talentos ${r.tDe} → ${r.tAte}</p>`;
+  html += "<table><tr><th>Material</th><th style='text-align:right'>Quantidade</th></tr>";
+  Object.keys(r.total).forEach(nome => {
+    html += `<tr><td>${nome}</td><td class="num">${fmt(r.total[nome])}</td></tr>`;
+  });
+  html += "</table>";
+  document.getElementById("tabelaResultado").innerHTML = html;
+  document.getElementById("resultado").style.display = "block";
+}
+
+document.getElementById("btnCalcular").addEventListener("click", calcular);
+
+// ----- Lista salva (fica guardada no navegador)
+function pegarLista() {
+  return JSON.parse(localStorage.getItem("orionLista") || "[]");
+}
+function guardarLista(l) {
+  localStorage.setItem("orionLista", JSON.stringify(l));
+}
+
+document.getElementById("btnSalvar").addEventListener("click", () => {
+  if (!ultimoResultado) return;
+  const lista = pegarLista();
+  Object.keys(ultimoResultado.total).forEach(nome => {
+    const existente = lista.find(i => i.nome === nome);
+    if (existente) existente.qtd += ultimoResultado.total[nome];
+    else lista.push({ nome, qtd: ultimoResultado.total[nome], feito: false });
+  });
+  guardarLista(lista);
+  alert("Salvo na sua lista!");
+});
+
+function mostrarLista() {
+  const lista = pegarLista();
+  const div = document.getElementById("minhaLista");
+  if (lista.length === 0) {
+    div.innerHTML = "<p class='aviso'>Sua lista está vazia. Faça um cálculo e salve aqui.</p>";
+    return;
+  }
+  div.innerHTML = "";
+  lista.forEach((item, i) => {
+    const linha = document.createElement("div");
+    linha.className = "check" + (item.feito ? " feito" : "");
+    linha.innerHTML = `<input type="checkbox" ${item.feito ? "checked" : ""}>` +
+      `<span>${item.nome}: <strong>${fmt(item.qtd)}</strong></span>`;
+    linha.querySelector("input").addEventListener("change", e => {
+      lista[i].feito = e.target.checked;
+      guardarLista(lista);
+      mostrarLista();
+    });
+    div.appendChild(linha);
+  });
+}
+
+document.getElementById("btnLimpar").addEventListener("click", () => {
+  if (confirm("Apagar toda a lista?")) {
+    guardarLista([]);
+    mostrarLista();
+  }
+});
+
+// ----- Aba de personagens
+function desenharGrade(filtro = "") {
+  const grade = document.getElementById("gradePersonagens");
+  grade.innerHTML = "";
+  const f = filtro.toLowerCase();
+  PERSONAGENS.forEach((p, i) => {
+    if (f && !(p.nome.toLowerCase().includes(f) || p.elemento.toLowerCase().includes(f))) return;
+    const d = document.createElement("div");
+    d.className = "mini";
+    d.innerHTML = `<strong>${p.nome}</strong>` +
+      `<span>${p.elemento} · ${p.raridade}★ · ${p.regiao}</span><br>` +
+      `<span>Livro: ${p.livro}</span><br>` +
+      `<span>Chefe: ${p.chefe}</span><br>` +
+      `<span>Semanal: ${p.semanal}</span>`;
+    d.addEventListener("click", () => {
+      selPers.value = i;
+      mostrarInfo();
+      document.querySelector('nav button[data-aba="calc"]').click();
+    });
+    grade.appendChild(d);
+  });
+}
+document.getElementById("busca").addEventListener("input", e => desenharGrade(e.target.value));
+desenharGrade();
+
+// ----- Aba de domínios por dia
+const selDia = document.getElementById("selDia");
+NOMES_DIAS.forEach((n, i) => selDia.add(new Option(n, i)));
+selDia.value = new Date().getDay();
+
+function mostrarDia() {
+  const dia = parseInt(selDia.value);
+  const div = document.getElementById("listaDia");
+  // Domingo: tudo aberto. Seg/Qui = grupo 0, Ter/Sex = grupo 1, Qua/Sab = grupo 2
+  const grupos = dia === 0 ? [0, 1, 2] : [[0, 1, 2, 0, 1, 2][dia - 1]];
+  const quais = PERSONAGENS.filter(p => grupos.includes(p.grupo));
+  if (quais.length === 0) {
+    div.innerHTML = "<p class='aviso'>Nenhum personagem cadastrado para esse dia.</p>";
+    return;
+  }
+  let html = "<table><tr><th>Personagem</th><th>Livro de talento</th></tr>";
+  quais.forEach(p => {
+    html += `<tr><td>${p.nome}</td><td>${p.livro}</td></tr>`;
+  });
+  html += "</table>";
+  div.innerHTML = html;
+}
+selDia.addEventListener("change", mostrarDia);
+mostrarDia();
+
+/* =====================================================
+   INTEGRAÇÃO COM O ENKA.NETWORK (importar pelo UID)
+   ===================================================== */
+
+const statusUid = document.getElementById("statusUid");
+const contaJogador = document.getElementById("contaJogador");
+let contaCarregada = {}; // nome do personagem -> dados importados
+
+function mensagem(texto) { statusUid.textContent = texto; }
+
+async function buscarConta() {
+  const uid = document.getElementById("campoUid").value.trim();
+  if (!/^\d{9,10}$/.test(uid)) {
+    mensagem("O UID precisa ter 9 ou 10 números.");
+    return;
+  }
+
+  // Cache: se já buscou esse UID e o tempo (ttl) não acabou, reaproveita
+  const chaveCache = "enka_" + uid;
+  let guardado = null;
+  try { guardado = JSON.parse(localStorage.getItem(chaveCache) || "null"); } catch (e) {}
+  if (guardado && Date.now() < guardado.expira) {
+    mensagem("Usando dados guardados (o Enka ainda não atualizou).");
+    mostrarConta(guardado.dados);
+    return;
+  }
+
+  mensagem("Buscando...");
+  try {
+    const resp = await fetch("https://enka.network/api/uid/" + uid + "/");
+    if (resp.status === 400) { mensagem("UID em formato inválido."); return; }
+    if (resp.status === 404) { mensagem("Jogador não encontrado. Confira o UID."); return; }
+    if (resp.status === 424) { mensagem("O jogo está em manutenção. Tente mais tarde."); return; }
+    if (resp.status === 429) { mensagem("Muitas buscas seguidas. Espere um minuto e tente de novo."); return; }
+    if (!resp.ok) { mensagem("O Enka está com problema agora (erro " + resp.status + ")."); return; }
+
+    const dados = await resp.json();
+    if (!dados.avatarInfoList || dados.avatarInfoList.length === 0) {
+      mensagem("Nenhum personagem na vitrine. No jogo, abra o Perfil > Vitrine de personagens e adicione-os.");
+      return;
+    }
+
+    // Guarda no navegador pelo tempo que o Enka mandou (ttl, em segundos)
+    const ttl = (dados.ttl || 60) * 1000;
+    try { localStorage.setItem(chaveCache, JSON.stringify({ expira: Date.now() + ttl, dados })); } catch (e) {}
+    mostrarConta(dados);
+  } catch (erro) {
+    mensagem("Não consegui falar com o Enka. Verifique a internet e tente de novo.");
+  }
+}
+
+function mostrarConta(dados) {
+  contaCarregada = {};
+  contaJogador.innerHTML = "";
+  let reconhecidos = 0, desconhecidos = 0;
+
+  dados.avatarInfoList.forEach(av => {
+    const nome = ID_PARA_NOME[av.avatarId];
+    if (!nome) { desconhecidos++; return; }
+
+    // Nível do personagem (propriedade 4001)
+    const nivel = parseInt(av.propMap["4001"].val);
+    // Talentos: usa o menor nível entre as habilidades, para ser seguro
+    const niveis = Object.values(av.skillLevelMap || {});
+    const talento = niveis.length ? Math.min(...niveis) : 1;
+
+    contaCarregada[nome] = { nivel, talento };
+    reconhecidos++;
+
+    const d = document.createElement("div");
+    d.className = "mini";
+    d.innerHTML = `<strong>${nome}</strong>` +
+      `<span>Nível ${nivel} · Talentos ${talento}</span><br>` +
+      `<span>Toque para calcular</span>`;
+    d.addEventListener("click", () => usarPersonagem(nome));
+    contaJogador.appendChild(d);
+  });
+
+  const nick = dados.playerInfo && dados.playerInfo.nickname ? dados.playerInfo.nickname : "jogador";
+  let texto = `Conta de ${nick}: ${reconhecidos} personagem(ns) importado(s).`;
+  if (desconhecidos > 0) texto += ` ${desconhecidos} ainda não estão na lista do site.`;
+  mensagem(texto);
+}
+
+// Preenche a calculadora com os dados importados
+function usarPersonagem(nome) {
+  const i = PERSONAGENS.findIndex(p => p.nome === nome);
+  if (i < 0) return;
+  const info = contaCarregada[nome];
+
+  selPers.value = i;
+  mostrarInfo();
+
+  // O nível do jogo pode cair entre faixas (ex.: 63). Usa a maior
+  // faixa que seja menor ou igual ao nível real.
+  const faixa = NIVEIS.filter(n => n <= info.nivel).pop() || 1;
+  lvAtual.value = faixa;
+  document.getElementById("talAtual").value = Math.min(info.talento, 10);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.getElementById("btnBuscarUid").addEventListener("click", buscarConta);
+</script>
+</body>
+</html>

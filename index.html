@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O.R.I.O.N. - Calculadora de Materiais de Genshin Impact</title>
+<style>
+  :root {
+    --bg: #14161f;
+    --bar: #1b1e2b;
+    --card: #1e2230;
+    --card2: #272c3f;
+    --borda: #2f3550;
+    --texto: #eceef6;
+    --suave: #9ba1b9;
+    --ouro: #e8c872;
+    --destaque: #6c8cff;
+    --r4a: #5b4a86; --r4b: #8a6bb8;
+    --r5a: #8a5a2b; --r5b: #d9a24a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, Arial, sans-serif; background: var(--bg); color: var(--texto); line-height: 1.45; }
+  button { font-family: inherit; }
+
+  /* ---------- Topo ---------- */
+  .topo { background: var(--bar); border-bottom: 1px solid var(--borda); position: sticky; top: 0; z-index: 20; }
+  .topo-in { max-width: 1100px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .logo { font-weight: 800; letter-spacing: 4px; color: var(--ouro); font-size: 1.25rem; padding: 14px 0; }
+  .logo small { display: block; font-size: .6rem; letter-spacing: 1px; color: var(--suave); font-weight: 400; margin-top: -4px; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav button { background: none; border: none; color: var(--suave); padding: 18px 12px; font-size: .95rem; cursor: pointer; border-bottom: 2px solid transparent; }
+  nav button:hover { color: var(--texto); }
+  nav button.ativo { color: var(--texto); border-bottom-color: var(--ouro); }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 1.8rem; }
+  .sub { color: var(--suave); margin: 4px 0 20px; }
+  section { display: none; }
+  section.ativa { display: block; }
+
+  /* ---------- Filtros ---------- */
+  .painel { background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+  .linha-topo { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  input[type=text], input[type=number], select {
+    background: var(--bg); color: var(--texto); border: 1px solid var(--borda);
+    border-radius: 8px; padding: 10px 12px; font-size: 1rem; width: 100%;
+  }
+  .linha-topo input { flex: 1 1 220px; width: auto; }
+  .linha-topo select { width: auto; flex: 0 0 auto; }
+  .btn-icone { background: var(--bg); border: 1px solid var(--borda); color: var(--texto); border-radius: 8px; width: 42px; cursor: pointer; font-size: 1.1rem; }
+  .grupo { margin-top: 10px; }
+  .grupo h3 { font-size: .8rem; color: var(--suave); font-weight: 600; margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--card2); color: var(--suave); border: 1px solid transparent; border-radius: 999px; padding: 5px 12px; font-size: .85rem; cursor: pointer; }
+  .chip:hover { color: var(--texto); }
+  .chip.on { background: var(--destaque); color: #fff; }
+  .limpar { background: none; border: none; color: var(--destaque); cursor: pointer; font-size: .85rem; margin-top: 12px; }
+  .contagem { color: var(--suave); font-size: .85rem; margin-bottom: 10px; }
+
+  /* ---------- Grade de personagens ---------- */
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+  .pers { background: none; border: none; color: inherit; cursor: pointer; text-align: center; }
+  .arte {
+    position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--borda); display: flex; align-items: center; justify-content: center;
+    transition: transform .12s, border-color .12s;
+  }
+  .pers:hover .arte { border-color: var(--ouro); transform: translateY(-2px); }
+  .r5 .arte { background: linear-gradient(160deg, var(--r5a), var(--r5b)); }
+  .r4 .arte { background: linear-gradient(160deg, var(--r4a), var(--r4b)); }
+  .mono { font-size: 2.4rem; font-weight: 800; color: rgba(255,255,255,.88); text-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  .el { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(0,0,0,.3); }
+  .tag { position: absolute; left: 5px; bottom: 5px; background: rgba(15,17,26,.85); color: var(--ouro); font-size: .65rem; font-weight: 700; letter-spacing: .5px; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+  .tag.conta { color: #7ee0a0; }
+  .nome { margin-top: 5px; font-size: .8rem; font-weight: 600; line-height: 1.2; }
+  .vazio { color: var(--suave); text-align: center; padding: 40px 0; }
+
+  .el-pyro { background: #ef7a35; } .el-hydro { background: #4cc2f1; } .el-cryo { background: #98c8e8; }
+  .el-electro { background: #b38fe0; } .el-anemo { background: #74c2a8; } .el-geo { background: #f0b232; }
+  .el-dendro { background: #a5c83b; } .el-nenhum { background: #777; }
+
+  /* ---------- Janela do cálculo ---------- */
+  .fundo { position: fixed; inset: 0; background: rgba(5,6,12,.75); display: none; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow-y: auto; z-index: 50; }
+  .fundo.aberto { display: flex; }
+  .janela { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; width: 100%; max-width: 640px; padding: 22px; position: relative; }
+  .fechar { position: absolute; top: 12px; right: 14px; background: none; border: none; color: var(--suave); font-size: 1.6rem; cursor: pointer; }
+  .janela h2 { color: var(--ouro); padding-right: 30px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+  .badge { background: var(--card2); color: var(--suave); border-radius: 999px; padding: 2px 10px; font-size: .8rem; }
+  label { display: block; margin: 14px 0 4px; color: var(--suave); font-size: .85rem; }
+  .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tal-linha { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; align-items: center; margin-top: 6px; }
+  .tal-linha span { font-size: .9rem; }
+  .botao { margin-top: 18px; width: 100%; padding: 12px; background: var(--ouro); color: #1a1a1a; border: none; border-radius: 8px; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+  .botao:hover { filter: brightness(1.08); }
+  .botao.sec { background: var(--card2); color: var(--texto); }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--card2); font-size: .92rem; }
+  th { color: var(--suave); font-weight: 500; font-size: .8rem; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .aviso { color: var(--suave); font-size: .82rem; margin-top: 10px; }
+  .resultado { margin-top: 18px; display: none; }
+
+  /* ---------- Imagens, favoritos e toque pessoal ---------- */
+  .arte img { position: absolute; top: 50%; left: 50%; width: 140%; height: 140%; transform: translate(-50%,-50%); object-fit: cover; z-index: 2; }
+  .arte.ok .mono, .jfoto.ok .mono { display: none; }
+  .arte .el, .arte .tag, .arte .fav { z-index: 3; }
+  .fav { position: absolute; top: 4px; left: 5px; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(15,17,26,.55); color: rgba(255,255,255,.7); font-size: .95rem; line-height: 1; cursor: pointer; }
+  .fav:hover { color: #fff; }
+  .fav.on { color: var(--ouro); background: rgba(15,17,26,.85); }
+  .chip.fav-chip.on { background: var(--ouro); color: #1a1a1a; }
+  .jtopo { display: flex; gap: 14px; align-items: center; }
+  .jfoto { position: relative; flex: 0 0 84px; height: 84px; border-radius: 12px; overflow: hidden; border: 1px solid var(--borda); display: flex; align-items: center; justify-content: center; }
+  .jfoto.r5 { background: linear-gradient(160deg, var(--r5a), var(--r5b)); }
+  .jfoto.r4 { background: linear-gradient(160deg, var(--r4a), var(--r4b)); }
+  .jfoto img { position: absolute; top: 50%; left: 50%; width: 140%; height: 140%; transform: translate(-50%,-50%); object-fit: cover; }
+  .jfoto .mono { font-size: 1.8rem; }
+
+  .hero { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: radial-gradient(120% 140% at 85% 0%, #232a4a 0%, var(--card) 55%); border: 1px solid var(--borda); border-radius: 14px; padding: 20px 22px; margin-bottom: 20px; overflow: hidden; }
+  .hud { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .7rem; letter-spacing: 2px; color: var(--ouro); text-transform: uppercase; }
+  .hud i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #7ee0a0; margin-right: 6px; box-shadow: 0 0 8px #7ee0a0; }
+  .hero h1 { margin-top: 6px; }
+  .mudar { background: none; border: none; color: var(--suave); font-size: .78rem; font-weight: 400; cursor: pointer; text-decoration: underline; margin-left: 10px; }
+  .temas { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: .8rem; color: var(--suave); }
+  .tema { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .tema.on { border-color: #fff; }
+  .orion { flex: 0 0 auto; width: 190px; height: 150px; }
+  .orion line { stroke: var(--ouro); stroke-opacity: .35; stroke-width: 1; }
+  .orion circle { fill: #fff; animation: brilha 3.2s ease-in-out infinite; }
+  .orion circle:nth-of-type(2n) { animation-delay: .8s; }
+  .orion circle:nth-of-type(3n) { animation-delay: 1.6s; }
+  .orion .bet { fill: #ff9a6c; } .orion .rig { fill: #9ccaff; }
+  @keyframes brilha { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { .orion circle { animation: none; } }
+  @media (max-width: 560px) { .orion { display: none; } }
+
+  /* ---------- Armas e imagens de materiais ---------- */
+  .r3 .arte, .jfoto.r3 { background: linear-gradient(160deg, #2c4d7a, #5b9bd5); }
+  .r2 .arte, .jfoto.r2 { background: linear-gradient(160deg, #2f5d45, #62a77f); }
+  .r1 .arte, .jfoto.r1 { background: linear-gradient(160deg, #4a4f5c, #8b91a1); }
+  .arma .arte img, .jfoto.arma img { top: 0; left: 0; width: 100%; height: 100%; transform: none; object-fit: contain; padding: 6px; }
+  .arma .mono { font-size: 1.1rem; padding: 0 6px; text-align: center; line-height: 1.15; }
+  .grade-armas { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .mi { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; margin-right: 8px; }
+  td.mat { display: flex; align-items: center; }
+  .mi-vazio { display: inline-block; width: 28px; height: 28px; margin-right: 8px; flex: 0 0 28px; }
+
+  /* ---------- Outras abas ---------- */
+  .check { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--card2); }
+  .check input { width: 20px; height: 20px; }
+  .check.feito span { text-decoration: line-through; color: var(--suave); }
+  footer { text-align: center; padding: 24px 16px; color: var(--suave); font-size: .78rem; border-top: 1px solid var(--borda); }
+  @media (max-width: 560px) { .duas { grid-template-columns: 1fr; } .grade { grid-template-columns: repeat(3, 1fr); } .mono { font-size: 1.8rem; } }
+  .grade-builds { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
+  .bcard { background:var(--card); border:1px solid var(--borda); border-radius:12px; padding:12px; font-size:.86rem; }
+  .bcard h4 { margin:0 0 6px; color:var(--ouro); font-size:.98rem; }
+  .bcard .l { color:var(--suave); }
+  .bcard div { margin:2px 0; }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-in">
+    <div class="logo">O.R.I.O.N.<small>Organizador de Recursos e Itens Online de Nossos personagens</small></div>
+    <nav>
+      <button class="ativo" data-aba="personagens">Personagens</button>
+      <button data-aba="armas">Armas</button>
+      <button data-aba="artefatos">Artefatos</button>
+      <button data-aba="dominios">Domínios</button>
+      <button data-aba="lista">Minha lista</button>
+      <button data-aba="conta">Minha conta</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- ===== PERSONAGENS ===== -->
+  <section id="personagens" class="ativa">
+    <div class="hero">
+      <div>
+        <div class="hud"><i></i>Sistema online · <span id="hudCount"></span> personagens</div>
+        <h1>Olá, <span id="nomeUsuario">Fernanda</span><button class="mudar" id="mudarNome">mudar nome</button></h1>
+        <p class="sub" style="margin-bottom:0">Escolha um personagem para calcular os materiais de ascensão e talentos.</p>
+        <div class="temas">Cor do site: <span id="temas" style="display:flex;gap:8px"></span></div>
+      </div>
+      <svg class="orion" viewBox="0 0 200 160" role="img" aria-label="Constelação de Órion">
+        <line x1="100" y1="20" x2="60" y2="45"/><line x1="100" y1="20" x2="140" y2="48"/>
+        <line x1="60" y1="45" x2="85" y2="86"/><line x1="140" y1="48" x2="115" y2="80"/>
+        <line x1="85" y1="86" x2="100" y2="83"/><line x1="100" y1="83" x2="115" y2="80"/>
+        <line x1="85" y1="86" x2="68" y2="132"/><line x1="115" y1="80" x2="138" y2="136"/>
+        <circle cx="100" cy="20" r="2.2"><title>Meissa</title></circle>
+        <circle class="bet" cx="60" cy="45" r="4"><title>Betelgeuse</title></circle>
+        <circle cx="140" cy="48" r="3"><title>Bellatrix</title></circle>
+        <circle cx="85" cy="86" r="3"><title>Alnitak</title></circle>
+        <circle cx="100" cy="83" r="3"><title>Alnilam</title></circle>
+        <circle cx="115" cy="80" r="3"><title>Mintaka</title></circle>
+        <circle cx="68" cy="132" r="3"><title>Saiph</title></circle>
+        <circle class="rig" cx="138" cy="136" r="4.2"><title>Rigel</title></circle>
+      </svg>
+    </div>
+
+    <div class="painel">
+      <div class="linha-topo">
+        <input type="text" id="busca" placeholder="Buscar personagem...">
+        <select id="ordem">
+          <option value="data">Data de lançamento</option>
+          <option value="nome">Nome</option>
+          <option value="raridade">Raridade</option>
+          <option value="elemento">Elemento</option>
+        </select>
+        <button class="btn-icone" id="sentido" title="Inverter ordem">↕</button>
+        <button class="chip fav-chip" id="soFav" title="Mostrar só os favoritos">★ Favoritos</button>
+      </div>
+      <div class="grupo"><h3>Arma</h3><div class="chips" id="fArma"></div></div>
+      <div class="grupo"><h3>Raridade</h3><div class="chips" id="fRar"></div></div>
+      <div class="grupo"><h3>Elemento</h3><div class="chips" id="fEl"></div></div>
+      <button class="limpar" id="limpar">Limpar filtros</button>
+    </div>
+
+    <div class="contagem" id="contagem"></div>
+    <div class="grade" id="grade"></div>
+  </section>
+
+  <!-- ===== ARMAS ===== -->
+  <section id="armas">
+    <h1>Armas</h1>
+    <p class="sub">Escolha uma arma para calcular os materiais de ascensão.</p>
+    <div class="painel">
+      <div class="linha-topo">
+        <input type="text" id="buscaArma" placeholder="Buscar arma...">
+        <select id="ordemArma">
+          <option value="raridade">Raridade</option>
+          <option value="nome">Nome</option>
+        </select>
+      </div>
+      <div class="grupo"><h3>Raridade</h3><div class="chips" id="fRarArma"></div></div>
+      <button class="limpar" id="limparArma">Limpar filtros</button>
+    </div>
+    <div class="contagem" id="contagemArma"></div>
+    <div class="grade grade-armas" id="gradeArma"></div>
+  </section>
+
+  <!-- ===== DOMINIOS ===== -->
+  <section id="artefatos">
+    <div class="hero"><h2>Artefatos</h2><p>Conjuntos, atributos principais por peça e sugestões de build por personagem.</p></div>
+    <div class="filtros"><input id="buscaArt" type="search" placeholder="Buscar personagem ou conjunto..."></div>
+    <h3 style="margin:18px 0 8px">Builds sugeridas</h3>
+    <div id="buildsArt" class="grade-builds"></div>
+    <h3 style="margin:22px 0 8px">Conjuntos de artefatos</h3>
+    <div id="setsArt" class="grade-builds"></div>
+    <p class="aviso">Sugestões gerais montadas de memória, não são números oficiais: o "melhor" muda com a sua equipe, armas e patch. Os nomes em português são traduções que lembro do jogo; o nome em inglês fica entre parênteses para você achar no inventário. Confira no genshin-builds.com. Domínios de artefatos ficam abertos todos os dias (não dependem do dia da semana); a Resina gasta é 20 por tentativa.</p>
+  </section>
+
+  <section id="dominios">
+    <h1>Domínios de talento</h1>
+    <p class="sub">Quais livros de talento estão disponíveis em cada dia.</p>
+    <div class="painel">
+      <label for="selDia" style="margin-top:0">Dia da semana</label>
+      <select id="selDia"></select>
+      <div id="listaDia" style="margin-top:12px"></div>
+      <p class="aviso">Aos domingos todos os domínios ficam abertos. O dia do servidor muda às 4h da manhã. Nomes dos livros como aparecem nas wikis, em inglês.</p>
+    </div>
+  </section>
+
+  <!-- ===== LISTA ===== -->
+  <section id="lista">
+    <h1>Minha lista de farm</h1>
+    <p class="sub">Tudo que você salvou dos cálculos fica guardado neste navegador.</p>
+    <div class="painel">
+      <div id="minhaLista"></div>
+      <button class="botao sec" id="btnLimpar">Limpar lista</button>
+    </div>
+  </section>
+
+  <!-- ===== CONTA ===== -->
+  <section id="conta">
+    <h1>Minha conta</h1>
+    <p class="sub">Importe o nível e os talentos dos personagens da sua vitrine pelo UID (via Enka.Network).</p>
+    <div class="painel">
+      <label for="campoUid" style="margin-top:0">Seu UID do Genshin</label>
+      <input type="text" id="campoUid" inputmode="numeric" placeholder="Ex.: 800000000" maxlength="10">
+      <button class="botao" id="btnBuscarUid">Buscar meus personagens</button>
+      <div id="statusUid" class="aviso"></div>
+      <p class="aviso">Só aparecem personagens que estão na vitrine do seu perfil no jogo. O Enka não informa inventário nem Mora.</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== JANELA DO CALCULO ===== -->
+<div class="fundo" id="fundo">
+  <div class="janela" role="dialog" aria-modal="true">
+    <button class="fechar" id="fechar" aria-label="Fechar">×</button>
+    <div class="jtopo">
+      <div class="jfoto" id="jFoto"></div>
+      <div><h2 id="jNome"></h2><div class="badges" id="jBadges"></div></div>
+    </div>
+    <button class="chip fav-chip" id="jFav" style="margin-top:10px"></button>
+
+    <label>Nível do personagem</label>
+    <div class="duas">
+      <div><select id="lvAtual"></select></div>
+      <div><select id="lvAlvo"></select></div>
+    </div>
+    <p class="aviso" style="margin-top:4px">Esquerda: nível atual. Direita: nível desejado.</p>
+
+    <label>Talentos (atual → desejado)</label>
+    <div id="talentos"></div>
+
+    <button class="botao" id="btnCalcular">Calcular materiais</button>
+
+    <div class="resultado" id="resultado">
+      <h3 style="color:var(--ouro);margin-bottom:4px">Você vai precisar de:</h3>
+      <div id="tabelaResultado"></div>
+      <button class="botao sec" id="btnSalvar">Salvar na minha lista</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== JANELA DA ARMA ===== -->
+<div class="fundo" id="fundoArma">
+  <div class="janela" role="dialog" aria-modal="true">
+    <button class="fechar" id="fecharArma" aria-label="Fechar">×</button>
+    <div class="jtopo">
+      <div class="jfoto arma" id="aFoto"></div>
+      <div><h2 id="aNome"></h2><div class="badges" id="aBadges"></div></div>
+    </div>
+    <div id="aCalculo">
+      <label>Nível da arma</label>
+      <div class="duas">
+        <div><select id="aLvAtual"></select></div>
+        <div><select id="aLvAlvo"></select></div>
+      </div>
+      <p class="aviso" style="margin-top:4px">Esquerda: nível atual. Direita: nível desejado.</p>
+      <button class="botao" id="btnCalcularArma">Calcular materiais</button>
+    </div>
+    <p class="aviso" id="aSemDados" style="display:none">Armas de 1★ e 2★ ainda não têm cálculo de ascensão aqui.</p>
+    <div class="resultado" id="resultadoArma">
+      <h3 style="color:var(--ouro);margin-bottom:4px">Você vai precisar de:</h3>
+      <div id="tabelaArma"></div>
+      <button class="botao sec" id="btnSalvarArma">Salvar na minha lista</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Projeto de fã, sem ligação com a HoYoverse. Genshin Impact é marca da HoYoverse.<br>
+  Lista de personagens e imagens de genshin-builds.com (as artes pertencem à HoYoverse) · dados de conta por Enka.Network.<br>
+  Feito com carinho para a Fernanda ✦<br>
+  Valores aproximados: confira sempre no jogo.
+</footer>
+
+<script>
+/* =====================================================
+   DADOS
+   ===================================================== */
+
+const ELEMENTOS = { py:"Pyro", hy:"Hydro", cr:"Cryo", el:"Electro", an:"Anemo", ge:"Geo", de:"Dendro", "":"Desconhecido" };
+const CLASSE_EL = { py:"pyro", hy:"hydro", cr:"cryo", el:"electro", an:"anemo", ge:"geo", de:"dendro", "":"nenhum" };
+const ARMAS = { sw:"Espada", cl:"Montante", bw:"Arco", pl:"Lança", ct:"Catalisador" };
+
+// Gemas de ascensão por elemento: [pequena, fragmento, pedaço, gema]
+const GEMAS = {
+  py:"Agnidus Agate", hy:"Varunada Lazurite", cr:"Shivada Jade", el:"Vajrada Amethyst",
+  an:"Vayuda Turquoise", ge:"Prithiva Topaz", de:"Nagadus Emerald"
+};
+const TAM_GEMA = ["Sliver", "Fragment", "Chunk", "Gemstone"];
+
+// Imagem de cada personagem: nome -> id usado no endereço da imagem (genshin-builds.com).
+// Quem não está aqui (ainda em beta) aparece só com as iniciais.
+const SLUGS = {
+  "Mitya":"mitya", "Valeriy":"valeriy", "Vesna":"vesna", "Vodyanitsa":"vodyanitsa",
+  "Traveler (Cryo)":"traveler_cryo", "Alyosha":"alyosha", "Odette":"odette", "Sandrone":"sandrone",
+  "Lohen":"lohen", "Nicole":"nicole", "Prune":"prune", "Linnea":"linnea", "Varka":"varka", "Illuga":"illuga",
+  "Zibai":"zibai", "Columbina":"columbina", "Durin":"durin", "Jahoda":"jahoda", "Manekin":"manekin",
+  "Manekina":"manekina", "Nefer":"nefer", "Flins":"flins", "Aino":"aino", "Lauma":"lauma", "Ineffa":"ineffa",
+  "Dahlia":"dahlia", "Skirk":"skirk", "Escoffier":"escoffier", "Ifa":"ifa", "Iansan":"iansan",
+  "Varesa":"varesa", "Yumemizuki Mizuki":"yumemizuki_mizuki", "Lan Yan":"lan_yan",
+  "Traveler (Pyro)":"traveler_pyro", "Citlali":"citlali", "Mavuika":"mavuika", "Chasca":"chasca",
+  "Ororon":"ororon", "Xilonen":"xilonen", "Kinich":"kinich", "Kachina":"kachina", "Mualani":"mualani",
+  "Emilie":"emilie", "Sigewinne":"sigewinne", "Clorinde":"clorinde", "Sethos":"sethos",
+  "Arlecchino":"arlecchino", "Chiori":"chiori", "Gaming":"gaming", "Xianyun":"xianyun",
+  "Chevreuse":"chevreuse", "Navia":"navia", "Charlotte":"charlotte", "Furina":"furina",
+  "Wriothesley":"wriothesley", "Neuvillette":"neuvillette", "Freminet":"freminet", "Lynette":"lynette",
+  "Lyney":"lyney", "Traveler (Hydro)":"traveler_hydro", "Kirara":"kirara", "Baizhu":"baizhu",
+  "Kaveh":"kaveh", "Mika":"mika", "Dehya":"dehya", "Alhaitham":"alhaitham", "Yaoyao":"yaoyao",
+  "Faruzan":"faruzan", "Wanderer":"wanderer", "Layla":"layla", "Nahida":"nahida", "Nilou":"nilou",
+  "Candace":"candace", "Cyno":"cyno", "Dori":"dori", "Collei":"collei", "Tighnari":"tighnari",
+  "Shikanoin Heizou":"shikanoin_heizou", "Traveler (Dendro)":"traveler_dendro",
+  "Kuki Shinobu":"kuki_shinobu", "Yelan":"yelan", "Kamisato Ayato":"kamisato_ayato", "Yae Miko":"yae_miko",
+  "Shenhe":"shenhe", "Yun Jin":"yun_jin", "Arataki Itto":"arataki_itto", "Gorou":"gorou", "Thoma":"thoma",
+  "Sangonomiya Kokomi":"sangonomiya_kokomi", "Aloy":"aloy", "Kujou Sara":"kujou_sara",
+  "Raiden Shogun":"raiden_shogun", "Sayu":"sayu", "Yoimiya":"yoimiya", "Kamisato Ayaka":"kamisato_ayaka",
+  "Traveler (Electro)":"traveler_electro", "Kaedehara Kazuha":"kaedehara_kazuha", "Eula":"eula",
+  "Yanfei":"yanfei", "Rosaria":"rosaria", "Hu Tao":"hu_tao", "Xiao":"xiao", "Ganyu":"ganyu",
+  "Albedo":"albedo", "Xinyan":"xinyan", "Zhongli":"zhongli", "Diona":"diona", "Tartaglia":"tartaglia",
+  "Amber":"amber", "Barbara":"barbara", "Beidou":"beidou", "Bennett":"bennett", "Chongyun":"chongyun",
+  "Diluc":"diluc", "Fischl":"fischl", "Jean":"jean", "Kaeya":"kaeya", "Keqing":"keqing", "Klee":"klee",
+  "Lisa":"lisa", "Mona":"mona", "Ningguang":"ningguang", "Noelle":"noelle", "Qiqi":"qiqi", "Razor":"razor",
+  "Sucrose":"sucrose", "Traveler (Anemo)":"traveler_anemo", "Traveler (Geo)":"traveler_geo", "Venti":"venti",
+  "Xiangling":"xiangling", "Xingqiu":"xingqiu"
+};
+
+// Lista de personagens: [nome, raridade, elemento, arma, lançamento (timestamp), marca]
+// marca: "beta" = dados ainda não oficiais
+const PERSONAGENS = [
+  ["Danica",5,"el","cl",1793656802,"beta"],["Anastasya",5,"cr","bw",1793656801,"beta"],
+  ["Mitya",5,"el","ct",1793656800],["Valeriy",4,"el","sw",1793656800],
+  ["Vesna",5,"an","sw",1790024400],["Vodyanitsa",5,"hy","ct",1790024400],
+  ["Traveler (Cryo)",5,"cr","sw",1786561200],["Alyosha",4,"el","pl",1786395600],
+  ["Odette",5,"cr","sw",1786395600],["Sandrone",5,"cr","cl",1782766800],
+  ["Lohen",5,"cr","pl",1781017200],["Nicole",5,"py","ct",1779138000],
+  ["Prune",4,"an","ct",1779138000],["Linnea",5,"ge","bw",1775509200],
+  ["Varka",5,"an","cl",1771884000],["Illuga",4,"ge","pl",1770134400],
+  ["Zibai",5,"ge","sw",1770134400],["Columbina",5,"hy","ct",1768255200],
+  ["Durin",5,"py","sw",1764626400],["Jahoda",4,"an","bw",1764626400],
+  ["Manekin",5,"","sw",1760994000],["Manekina",5,"","sw",1760994000],
+  ["Nefer",5,"de","ct",1760994000],["Flins",5,"el","pl",1759244400],
+  ["Aino",4,"hy","cl",1757365200],["Lauma",5,"de","ct",1757365200],
+  ["Ineffa",5,"el","pl",1753736400],["Dahlia",4,"hy","sw",1750107600],
+  ["Skirk",5,"cr","sw",1750107600],["Escoffier",5,"cr","pl",1746478800],
+  ["Ifa",4,"an","ct",1746478800],["Iansan",4,"el","pl",1742853600],
+  ["Varesa",5,"el","ct",1742853600],["Yumemizuki Mizuki",5,"an","ct",1739224800],
+  ["Lan Yan",4,"an","ct",1737475200],["Traveler (Pyro)",5,"py","sw",1735758000],
+  ["Citlali",5,"cr","ct",1735596000],["Mavuika",5,"py","cl",1735596000],
+  ["Chasca",5,"an","bw",1731967200],["Ororon",4,"el","bw",1731967200],
+  ["Xilonen",5,"ge","sw",1728334800],["Kinich",5,"de","cl",1726585200],
+  ["Kachina",4,"ge","pl",1724706000],["Mualani",5,"hy","ct",1724706000],
+  ["Emilie",5,"de","pl",1722956400],["Sigewinne",5,"hy","bw",1719414000],
+  ["Clorinde",5,"el","sw",1717448400],["Sethos",4,"el","bw",1717448400],
+  ["Arlecchino",5,"py","pl",1713819600],["Chiori",5,"ge","sw",1710194400],
+  ["Gaming",4,"py","cl",1706565600],["Xianyun",5,"an","ct",1706565600],
+  ["Chevreuse",4,"py","pl",1704816000],["Navia",5,"ge","cl",1702936800],
+  ["Charlotte",4,"cr","ct",1699308000],["Furina",5,"hy","sw",1699308000],
+  ["Wriothesley",5,"cr","ct",1697554800],["Neuvillette",5,"hy","ct",1695675600],
+  ["Freminet",4,"cr","cl",1693926000],["Lynette",4,"an","sw",1692046800],
+  ["Lyney",5,"py","bw",1692046800],["Traveler (Hydro)",5,"hy","sw",1690146000],
+  ["Kirara",4,"de","sw",1684789200],["Baizhu",5,"de","ct",1683039600],
+  ["Kaveh",4,"de","cl",1683039600],["Mika",4,"cr","pl",1679414400],
+  ["Dehya",5,"py","cl",1677535200],["Alhaitham",5,"de","sw",1673906400],
+  ["Yaoyao",4,"de","pl",1673906400],["Faruzan",4,"an","bw",1670277600],
+  ["Wanderer",5,"an","ct",1670277600],["Layla",4,"cr","sw",1668787200],
+  ["Nahida",5,"de","ct",1667253600],["Nilou",5,"hy","sw",1665759600],
+  ["Candace",4,"hy","pl",1664226000],["Cyno",5,"el","pl",1664226000],
+  ["Dori",4,"el","cl",1662735600],["Collei",4,"de","bw",1661288400],
+  ["Tighnari",5,"de","bw",1661288400],["Shikanoin Heizou",4,"an","ct",1657659600],
+  ["Traveler (Dendro)",5,"de","sw",1657659600],["Kuki Shinobu",4,"el","sw",1655823600],
+  ["Yelan",5,"hy","bw",1653944400],["Kamisato Ayato",5,"hy","sw",1648587600],
+  ["Yae Miko",5,"el","ct",1644962400],["Shenhe",5,"cr","pl",1641333600],
+  ["Yun Jin",4,"ge","pl",1641333600],["Arataki Itto",5,"ge","cl",1639497600],
+  ["Gorou",4,"ge","bw",1639497600],["Thoma",4,"py","pl",1635868800],
+  ["Sangonomiya Kokomi",5,"hy","ct",1632236400],["Aloy",5,"cr","bw",1630443600],
+  ["Kujou Sara",4,"el","bw",1630443600],["Raiden Shogun",5,"el","pl",1630443600],
+  ["Sayu",4,"an","cl",1628607600],["Yoimiya",5,"py","bw",1628607600],
+  ["Kamisato Ayaka",5,"cr","sw",1626814800],["Traveler (Electro)",5,"el","sw",1626814800],
+  ["Kaedehara Kazuha",5,"an","sw",1624978800],["Eula",5,"cr","cl",1621350000],
+  ["Yanfei",4,"py","ct",1619470800],["Rosaria",4,"cr","pl",1617721200],
+  ["Hu Tao",5,"py","pl",1614700800],["Xiao",5,"an","pl",1612216800],
+  ["Ganyu",5,"cr","bw",1610467200],["Albedo",5,"ge","sw",1608588000],
+  ["Xinyan",4,"py","cl",1606874400],["Zhongli",5,"ge","pl",1606874400],
+  ["Diona",4,"cr","bw",1605060000],["Tartaglia",5,"hy","bw",1605060000],
+  ["Amber",4,"py","bw",1601244000],["Barbara",4,"hy","ct",1601244000],
+  ["Beidou",4,"el","cl",1601244000],["Bennett",4,"py","sw",1601244000],
+  ["Chongyun",4,"cr","cl",1601244000],["Diluc",5,"py","cl",1601244000],
+  ["Fischl",4,"el","bw",1601244000],["Jean",5,"an","sw",1601244000],
+  ["Kaeya",4,"cr","sw",1601244000],["Keqing",5,"el","sw",1601244000],
+  ["Klee",5,"py","ct",1601244000],["Lisa",4,"el","ct",1601244000],
+  ["Mona",5,"hy","ct",1601244000],["Ningguang",4,"ge","ct",1601244000],
+  ["Noelle",4,"ge","cl",1601244000],["Qiqi",5,"cr","sw",1601244000],
+  ["Razor",4,"el","cl",1601244000],["Sucrose",4,"an","ct",1601244000],
+  ["Traveler (Anemo)",5,"an","sw",1601244000],["Traveler (Geo)",5,"ge","sw",1601244000],
+  ["Venti",5,"an","bw",1601244000],["Xiangling",4,"py","pl",1601244000],
+  ["Xingqiu",4,"hy","sw",1601244000]
+].map(p => ({ nome:p[0], rar:p[1], el:p[2], arma:p[3], data:p[4], marca:p[5] || "", slug:SLUGS[p[0]] || "", viajante:p[0].startsWith("Traveler") }));
+
+// Materiais específicos por personagem (OPCIONAL).
+// Enquanto um personagem não estiver aqui, o site mostra nomes genéricos
+// ("Livro de talento", "Material de chefe"...). Para completar, copie o modelo:
+//   "Hu Tao": { livro:"Diligence", chefe:"...", local:"...", comum:"...", semanal:"..." },
+// e preencha com os nomes que aparecem em uma wiki ou nos infográficos da HoYoLAB.
+const MATERIAIS = {
+};
+
+// Custos de ascensão (6 fases), conferidos em tabela de fonte pública.
+const ASCENSOES = [
+  { nivel:20, mora:20000,  gema:1, tGema:0, local:3,  chefe:0,  comum:3,  tComum:0 },
+  { nivel:40, mora:40000,  gema:3, tGema:1, local:10, chefe:2,  comum:15, tComum:0 },
+  { nivel:50, mora:60000,  gema:6, tGema:1, local:20, chefe:4,  comum:12, tComum:1 },
+  { nivel:60, mora:80000,  gema:3, tGema:2, local:30, chefe:8,  comum:18, tComum:1 },
+  { nivel:70, mora:100000, gema:6, tGema:2, local:45, chefe:12, comum:12, tComum:2 },
+  { nivel:80, mora:120000, gema:6, tGema:3, local:60, chefe:20, comum:24, tComum:2 }
+];
+
+// Talentos: custo para chegar ao nível N (por talento)
+// livro: [tier, qtd] | comum: [tier, qtd] | semanal | mora
+const TALENTOS = {
+  2:  { livro:[0,3],  comum:[0,6],  semanal:0, mora:12500 },
+  3:  { livro:[1,2],  comum:[1,3],  semanal:0, mora:17500 },
+  4:  { livro:[1,4],  comum:[1,4],  semanal:0, mora:25000 },
+  5:  { livro:[1,6],  comum:[1,6],  semanal:0, mora:30000 },
+  6:  { livro:[1,9],  comum:[1,9],  semanal:0, mora:37500 },
+  7:  { livro:[2,4],  comum:[2,4],  semanal:1, mora:120000 },
+  8:  { livro:[2,6],  comum:[2,6],  semanal:1, mora:260000 },
+  9:  { livro:[2,12], comum:[2,9],  semanal:2, mora:450000 },
+  10: { livro:[2,16], comum:[2,12], semanal:2, mora:700000 }
+};
+const NOMES_LIVRO = ["Teachings", "Guide", "Philosophies"];
+
+// EXP acumulada por nível, a partir do nível 1.
+// Total até o nível 90 = 8.362.650 (OneEsports). Os valores intermediários vêm
+// de uma tabela por nível (Roonby), que soma 8.363.150 no fim: diferença de 500 EXP,
+// irrelevante na prática, mas por isso são marcados como aproximados.
+const EXP_ACUMULADA = { 1:0, 20:120175, 40:699000, 50:1278100, 60:2132225, 70:3328150, 80:4940025, 90:8362650 };
+const NIVEIS = [1, 20, 40, 50, 60, 70, 80, 90];
+
+/* ---------- ARMAS ---------- */
+// Catálogo de armas: [nome, raridade, id da imagem, marca]. "beta" = ainda não lançada (sem imagem).
+// Fonte da lista: genshin-builds.com/en/weapons.
+const CATALOGO_ARMAS = [
+  ["Torrents of Spring",5,"","beta"], ["Silverdawn",5,"","beta"],
+  ["A Teaspoon of Transcendence",5,"a_teaspoon_of_transcendence"],
+  ["A Thousand Blazing Suns",5,"a_thousand_blazing_suns"],
+  ["A Thousand Floating Dreams",5,"a_thousand_floating_dreams"], ["Absolution",5,"absolution"],
+  ["Amos' Bow",5,"amos_bow"], ["Angelos' Heptades",5,"angelos_heptades"],
+  ["Aqua Simulacra",5,"aqua_simulacra"], ["Aquila Favonia",5,"aquila_favonia"],
+  ["Astral Vulture's Crimson Plumage",5,"astral_vultures_crimson_plumage"], ["Athame Artis",5,"athame_artis"],
+  ["Azurelight",5,"azurelight"], ["Beacon of the Reed Sea",5,"beacon_of_the_reed_sea"],
+  ["Beyond the Chrysalis",5,"beyond_the_chrysalis"], ["Bloodsoaked Ruins",5,"bloodsoaked_ruins"],
+  ["Calamity Queller",5,"calamity_queller"], ["Cashflow Supervision",5,"cashflow_supervision"],
+  ["Crane's Echoing Call",5,"cranes_echoing_call"], ["Crimson Moon's Semblance",5,"crimson_moons_semblance"],
+  ["Disaster and Remorse",5,"disaster_and_remorse"], ["Elegy for the End",5,"elegy_for_the_end"],
+  ["Engulfing Lightning",5,"engulfing_lightning"], ["Everlasting Moonglow",5,"everlasting_moonglow"],
+  ["Exaiphanes Blade",5,"exaiphanes_blade"], ["Fang of the Mountain King",5,"fang_of_the_mountain_king"],
+  ["Fractured Halo",5,"fractured_halo"], ["Freedom-Sworn",5,"freedomsworn"],
+  ["Gest of the Mighty Wolf",5,"gest_of_the_mighty_wolf"],
+  ["Golden Frostbound Oath",5,"golden_frostbound_oath"], ["Haran Geppaku Futsu",5,"haran_geppaku_futsu"],
+  ["Hunter's Path",5,"hunters_path"], ["Hymn of the Maelstrom",5,"hymn_of_the_maelstrom"],
+  ["Jadefall's Splendor",5,"jadefalls_splendor"], ["Kagura's Verity",5,"kaguras_verity"],
+  ["Key of Khaj-Nisut",5,"key_of_khajnisut"], ["Light of Foliar Incision",5,"light_of_foliar_incision"],
+  ["Lightbearing Moonshard",5,"lightbearing_moonshard"],
+  ["Lost Prayer to the Sacred Winds",5,"lost_prayer_to_the_sacred_winds"],
+  ["Lumidouce Elegy",5,"lumidouce_elegy"], ["Memory of Dust",5,"memory_of_dust"],
+  ["Mistsplitter Reforged",5,"mistsplitter_reforged"],
+  ["Nightweaver's Looking Glass",5,"nightweavers_looking_glass"],
+  ["Nocturne's Curtain Call",5,"nocturnes_curtain_call"], ["Peak Patrol Song",5,"peak_patrol_song"],
+  ["Polar Star",5,"polar_star"], ["Primordial Jade Cutter",5,"primordial_jade_cutter"],
+  ["Primordial Jade Winged-Spear",5,"primordial_jade_wingedspear"],
+  ["Redhorn Stonethresher",5,"redhorn_stonethresher"], ["Reliquary of Truth",5,"reliquary_of_truth"],
+  ["Silvershower Heartstrings",5,"silvershower_heartstrings"], ["Skyward Atlas",5,"skyward_atlas"],
+  ["Skyward Blade",5,"skyward_blade"], ["Skyward Harp",5,"skyward_harp"], ["Skyward Pride",5,"skyward_pride"],
+  ["Skyward Spine",5,"skyward_spine"], ["Song of Broken Pines",5,"song_of_broken_pines"],
+  ["Splendor of Tranquil Waters",5,"splendor_of_tranquil_waters"], ["Staff of Homa",5,"staff_of_homa"],
+  ["Staff of the Scarlet Sands",5,"staff_of_the_scarlet_sands"], ["Starcaller's Watch",5,"starcallers_watch"],
+  ["Starsealed Edict",5,"starsealed_edict"], ["Summit Shaper",5,"summit_shaper"],
+  ["Sunny Morning Sleep-In",5,"sunny_morning_sleepin"], ["Surf's Up",5,"surfs_up"],
+  ["Symphonist of Scents",5,"symphonist_of_scents"], ["The Daybreak Chronicles",5,"the_daybreak_chronicles"],
+  ["The First Great Magic",5,"the_first_great_magic"], ["The Unforged",5,"the_unforged"],
+  ["Thundering Pulse",5,"thundering_pulse"], ["Tome of the Eternal Flow",5,"tome_of_the_eternal_flow"],
+  ["Tulaytullah's Remembrance",5,"tulaytullahs_remembrance"], ["Uraku Misugiri",5,"uraku_misugiri"],
+  ["Verdict",5,"verdict"], ["Vivid Notions",5,"vivid_notions"], ["Vortex Vanquisher",5,"vortex_vanquisher"],
+  ["Whitelake Frostfeather",5,"whitelake_frostfeather"], ["Wolf's Gravestone",5,"wolfs_gravestone"],
+  ["Blazing Lionfang",5,"","beta"], ["The Catch",4,"the_catch"],
+  ["Ultimate Overlord's Mega Magic Sword",4,"ultimate_overlords_mega_magic_sword"],
+  ["Akuoumaru",4,"akuoumaru"], ["Alley Hunter",4,"alley_hunter"], ["Amenoma Kageuchi",4,"amenoma_kageuchi"],
+  ["Ash-Graven Drinking Horn",4,"ashgraven_drinking_horn"],
+  ["Ballad of the Boundless Blue",4,"ballad_of_the_boundless_blue"],
+  ["Ballad of the Fjords",4,"ballad_of_the_fjords"], ["Blackcliff Agate",4,"blackcliff_agate"],
+  ["Blackcliff Longsword",4,"blackcliff_longsword"], ["Blackcliff Pole",4,"blackcliff_pole"],
+  ["Blackcliff Slasher",4,"blackcliff_slasher"], ["Blackcliff Warbow",4,"blackcliff_warbow"],
+  ["Blackmarrow Lantern",4,"blackmarrow_lantern"], ["Blade of Atonement",4,"blade_of_atonement"],
+  ["Breezeborne Refrain",4,"breezeborne_refrain"], ["Calamity of Eshu",4,"calamity_of_eshu"],
+  ["Chain Breaker",4,"chain_breaker"], ["Cinnabar Spindle",4,"cinnabar_spindle"],
+  ["Clash of Kings",4,"clash_of_kings"], ["Cloudforged",4,"cloudforged"], ["Compound Bow",4,"compound_bow"],
+  ["Covenant of Frost and Snow",4,"covenant_of_frost_and_snow"], ["Crescent Pike",4,"crescent_pike"],
+  ["Dawning Frost",4,"dawning_frost"], ["Deathmatch",4,"deathmatch"],
+  ["Dialogues of the Desert Sages",4,"dialogues_of_the_desert_sages"], ["Dodoco Tales",4,"dodoco_tales"],
+  ["Dragon's Bane",4,"dragons_bane"], ["Dragonspine Spear",4,"dragonspine_spear"],
+  ["Earth Shaker",4,"earth_shaker"], ["Echoes of the Heart",4,"echoes_of_the_heart"],
+  ["Emberwell",4,"emberwell"], ["End of the Line",4,"end_of_the_line"],
+  ["Etherlight Spindlelute",4,"etherlight_spindlelute"], ["Eye of Perception",4,"eye_of_perception"],
+  ["Fading Twilight",4,"fading_twilight"], ["Favonius Codex",4,"favonius_codex"],
+  ["Favonius Greatsword",4,"favonius_greatsword"], ["Favonius Lance",4,"favonius_lance"],
+  ["Favonius Sword",4,"favonius_sword"], ["Favonius Warbow",4,"favonius_warbow"],
+  ["Festering Desire",4,"festering_desire"], ["Finale of the Deep",4,"finale_of_the_deep"],
+  ["Flame-Forged Insight",4,"flameforged_insight"], ["Fleuve Cendre Ferryman",4,"fleuve_cendre_ferryman"],
+  ["Flower-Wreathed Feathers",4,"flowerwreathed_feathers"], ["Flowing Purity",4,"flowing_purity"],
+  ["Flute of Ezpitzal",4,"flute_of_ezpitzal"], ["Footprint of the Rainbow",4,"footprint_of_the_rainbow"],
+  ["Forest Regalia",4,"forest_regalia"], ["Forged by the Golden Melody",4,"forged_by_the_golden_melody"],
+  ["Frostbearer",4,"frostbearer"], ["Frostbreath",4,"frostbreath"],
+  ["Fruit of Fulfillment",4,"fruit_of_fulfillment"], ["Fruitful Hook",4,"fruitful_hook"],
+  ["Hakushin Ring",4,"hakushin_ring"], ["Hamayumi",4,"hamayumi"],
+  ["Heretic's Molten Blade",4,"heretics_molten_blade"], ["Ibis Piercer",4,"ibis_piercer"],
+  ["Iron Sting",4,"iron_sting"], ["Jade Vista",4,"jade_vista"], ["Kagotsurube Isshin",4,"kagotsurube_isshin"],
+  ["Katsuragikiri Nagamasa",4,"katsuragikiri_nagamasa"], ["King's Squire",4,"kings_squire"],
+  ["Kitain Cross Spear",4,"kitain_cross_spear"], ["Lion's Roar",4,"lions_roar"],
+  ["Lithic Blade",4,"lithic_blade"], ["Lithic Spear",4,"lithic_spear"],
+  ["Luxurious Sea-Lord",4,"luxurious_sealord"], ["Mailed Flower",4,"mailed_flower"],
+  ["Makhaira Aquamarine",4,"makhaira_aquamarine"], ["Mappa Mare",4,"mappa_mare"],
+  ["Master Key",4,"master_key"], ["Missive Windspear",4,"missive_windspear"],
+  ["Mitternachts Waltz",4,"mitternachts_waltz"], ["Moonpiercer",4,"moonpiercer"],
+  ["Moonweaver's Dawn",4,"moonweavers_dawn"], ["Mountain-Bracing Bolt",4,"mountainbracing_bolt"],
+  ["Mouun's Moon",4,"mouuns_moon"], ["New Bough",4,"new_bough"], ["Oathsworn Eye",4,"oathsworn_eye"],
+  ["Portable Power Saw",4,"portable_power_saw"], ["Predator",4,"predator"],
+  ["Prospector's Drill",4,"prospectors_drill"], ["Prospector's Shovel",4,"prospectors_shovel"],
+  ["Prototype Amber",4,"prototype_amber"], ["Prototype Archaic",4,"prototype_archaic"],
+  ["Prototype Crescent",4,"prototype_crescent"], ["Prototype Rancour",4,"prototype_rancour"],
+  ["Prototype Starglitter",4,"prototype_starglitter"],
+  ["Rainbow Serpent's Rain Bow",4,"rainbow_serpents_rain_bow"], ["Rainslasher",4,"rainslasher"],
+  ["Range Gauge",4,"range_gauge"], ["Rightful Reward",4,"rightful_reward"],
+  ["Ring of Yaxche",4,"ring_of_yaxche"], ["Royal Bow",4,"royal_bow"],
+  ["Royal Greatsword",4,"royal_greatsword"], ["Royal Grimoire",4,"royal_grimoire"],
+  ["Royal Longsword",4,"royal_longsword"], ["Royal Spear",4,"royal_spear"], ["Rust",4,"rust"],
+  ["Sacrificer's Staff",4,"sacrificers_staff"], ["Sacrificial Bow",4,"sacrificial_bow"],
+  ["Sacrificial Fragments",4,"sacrificial_fragments"], ["Sacrificial Greatsword",4,"sacrificial_greatsword"],
+  ["Sacrificial Jade",4,"sacrificial_jade"], ["Sacrificial Sword",4,"sacrificial_sword"],
+  ["Sapwood Blade",4,"sapwood_blade"], ["Scion of the Blazing Sun",4,"scion_of_the_blazing_sun"],
+  ["Sequence of Solitude",4,"sequence_of_solitude"], ["Serenity's Call",4,"serenitys_call"],
+  ["Serpent Spine",4,"serpent_spine"], ["Silver Light",4,"silver_light"], ["Snare Hook",4,"snare_hook"],
+  ["Snow-Tombed Starsilver",4,"snowtombed_starsilver"], ["Solar Pearl",4,"solar_pearl"],
+  ["Song of Stillness",4,"song_of_stillness"], ["Song of the Vigil",4,"song_of_the_vigil"],
+  ["Sturdy Bone",4,"sturdy_bone"], ["Sword of Descension",4,"sword_of_descension"],
+  ["Sword of Narzissenkreuz",4,"sword_of_narzissenkreuz"], ["Talking Stick",4,"talking_stick"],
+  ["Tamayuratei no Ohanashi",4,"tamayuratei_no_ohanashi"], ["The Alley Flash",4,"the_alley_flash"],
+  ["The Bell",4,"the_bell"], ["The Black Sword",4,"the_black_sword"],
+  ["The Dockhand's Assistant",4,"the_dockhands_assistant"], ["The Flute",4,"the_flute"],
+  ["The Stringless",4,"the_stringless"], ["The Viridescent Hunt",4,"the_viridescent_hunt"],
+  ["The Widsith",4,"the_widsith"], ["Tidal Shadow",4,"tidal_shadow"],
+  ["Toukabou Shigure",4,"toukabou_shigure"], ["Wandering Evenstar",4,"wandering_evenstar"],
+  ["Wavebreaker's Fin",4,"wavebreakers_fin"], ["Waveriding Whirl",4,"waveriding_whirl"],
+  ["Whiteblind",4,"whiteblind"], ["Windblume Ode",4,"windblume_ode"], ["Wine and Song",4,"wine_and_song"],
+  ["Winter's Heavy Heart",4,"winters_heavy_heart"], ["Wolf-Fang",4,"wolffang"],
+  ["Xiphos' Moonlight",4,"xiphos_moonlight"], ["Black Tassel",3,"black_tassel"],
+  ["Bloodtainted Greatsword",3,"bloodtainted_greatsword"], ["Cool Steel",3,"cool_steel"],
+  ["Dark Iron Sword",3,"dark_iron_sword"], ["Debate Club",3,"debate_club"], ["Emerald Orb",3,"emerald_orb"],
+  ["Ferrous Shadow",3,"ferrous_shadow"], ["Fillet Blade",3,"fillet_blade"], ["Halberd",3,"halberd"],
+  ["Harbinger of Dawn",3,"harbinger_of_dawn"], ["Magic Guide",3,"magic_guide"], ["Messenger",3,"messenger"],
+  ["Otherworldly Story",3,"otherworldly_story"], ["Raven Bow",3,"raven_bow"], ["Recurve Bow",3,"recurve_bow"],
+  ["Sharpshooter's Oath",3,"sharpshooters_oath"], ["Skyrider Greatsword",3,"skyrider_greatsword"],
+  ["Skyrider Sword",3,"skyrider_sword"], ["Slingshot",3,"slingshot"],
+  ["Thrilling Tales of Dragon Slayers",3,"thrilling_tales_of_dragon_slayers"],
+  ["Traveler's Handy Sword",3,"travelers_handy_sword"], ["Twin Nephrite",3,"twin_nephrite"],
+  ["White Iron Greatsword",3,"white_iron_greatsword"], ["White Tassel",3,"white_tassel"],
+  ["Iron Point",2,"iron_point"], ["Old Merc's Pal",2,"old_mercs_pal"], ["Pocket Grimoire",2,"pocket_grimoire"],
+  ["Seasoned Hunter's Bow",2,"seasoned_hunters_bow"], ["Silver Sword",2,"silver_sword"],
+  ["Apprentice's Notes",1,"apprentices_notes"], ["Beginner's Protector",1,"beginners_protector"],
+  ["Dull Blade",1,"dull_blade"], ["Hunter's Bow",1,"hunters_bow"], ["Waster Greatsword",1,"waster_greatsword"]
+].map(a => ({ nome:a[0], rar:a[1], slug:a[2], marca:a[3] || "", isArma:true }));
+
+// Custo de ascensão por raridade (conferido nas páginas de The Unforged 5★, The Widsith 4★ e Magic Guide 3★).
+// Cada fase: dom = material de domínio, eli = material de inimigo de elite, com = material de inimigo comum.
+// Os pares são [tier, quantidade]. Armas de 1★ e 2★ não entram no cálculo.
+const ASC_ARMA = {
+  5: [ {nivel:20,mora:10000,dom:[0,5],eli:[0,5],com:[0,3]},   {nivel:40,mora:20000,dom:[1,5],eli:[0,18],com:[0,12]},
+       {nivel:50,mora:30000,dom:[1,9],eli:[1,9],com:[1,9]},   {nivel:60,mora:45000,dom:[2,5],eli:[1,18],com:[1,14]},
+       {nivel:70,mora:55000,dom:[2,9],eli:[2,14],com:[2,9]},  {nivel:80,mora:65000,dom:[3,6],eli:[2,27],com:[2,18]} ],
+  4: [ {nivel:20,mora:5000,dom:[0,3],eli:[0,3],com:[0,2]},    {nivel:40,mora:15000,dom:[1,3],eli:[0,12],com:[0,8]},
+       {nivel:50,mora:20000,dom:[1,6],eli:[1,6],com:[1,6]},   {nivel:60,mora:30000,dom:[2,3],eli:[1,12],com:[1,9]},
+       {nivel:70,mora:35000,dom:[2,6],eli:[2,9],com:[2,6]},   {nivel:80,mora:45000,dom:[3,4],eli:[2,18],com:[2,12]} ],
+  3: [ {nivel:20,mora:5000,dom:[0,2],eli:[0,2],com:[0,1]},    {nivel:40,mora:10000,dom:[1,2],eli:[0,8],com:[0,5]},
+       {nivel:50,mora:15000,dom:[1,4],eli:[1,4],com:[1,4]},   {nivel:60,mora:20000,dom:[2,2],eli:[1,8],com:[1,6]},
+       {nivel:70,mora:25000,dom:[2,4],eli:[2,6],com:[2,4]},   {nivel:80,mora:30000,dom:[3,3],eli:[2,12],com:[2,8]} ]
+};
+
+// Famílias de materiais de armas (do tier 1 ao mais alto). Cada arma usa uma de cada grupo.
+const FAM_ARMA = {
+  dom: {
+    mist:       ["Mist Veiled Lead Elixir", "Mist Veiled Mercury Elixir", "Mist Veiled Gold Elixir", "Mist Veiled Primo Elixir"],
+    boreal:     ["Boreal Wolf's Milk Tooth", "Boreal Wolf's Cracked Tooth", "Boreal Wolf's Broken Fang", "Boreal Wolf's Nostalgia"],
+    decarabian: ["Tile of Decarabian's Tower", "Debris of Decarabian's City", "Fragment of Decarabian's Epic", "Scattered Piece of Decarabian's Dream"]
+  },
+  eli: {
+    mistgrass: ["Mist Grass Pollen", "Mist Grass", "Mist Grass Wick"],
+    leyline:   ["Dead Ley Line Branch", "Dead Ley Line Leaves", "Ley Line Sprout"],
+    horn:      ["Heavy Horn", "Black Bronze Horn", "Black Crystal Horn"]
+  },
+  com: {
+    insignia: ["Treasure Hoarder Insignia", "Silver Raven Insignia", "Golden Raven Insignia"],
+    mask:     ["Damaged Mask", "Stained Mask", "Ominous Mask"],
+    slime:    ["Slime Condensate", "Slime Secretions", "Slime Concentrate"]
+  }
+};
+// Materiais de cada arma: [família de domínio, família de elite, família de inimigo comum].
+// Enquanto uma arma não estiver aqui, o site mostra nomes genéricos ("Material de domínio (tier 1)"...).
+// Para completar, copie uma linha e use as chaves de FAM_ARMA (ou crie uma família nova).
+const ARMAS_MAT = {
+  "The Unforged": ["mist", "mistgrass", "insignia"],
+  "The Widsith":  ["boreal", "leyline", "mask"],
+  "Magic Guide":  ["decarabian", "horn", "slime"]
+};
+// Tipo da arma, quando conhecido (sw espada, cl montante, pl lança, bw arco, ct catalisador).
+const ARMAS_TIPO = { "The Unforged": "cl", "The Widsith": "ct", "Magic Guide": "ct" };
+
+// Domínios de talento: cada série abre em um grupo de dias
+// 0 = Seg/Qui, 1 = Ter/Sex, 2 = Qua/Sáb (domingo abre tudo)
+const SERIES = [
+  { reg:"Mondstadt", livros:["Freedom","Resistance","Ballad"] },
+  { reg:"Liyue",     livros:["Prosperity","Diligence","Gold"] },
+  { reg:"Inazuma",   livros:["Transience","Elegance","Light"] },
+  { reg:"Sumeru",    livros:["Admonition","Ingenuity","Praxis"] },
+  { reg:"Fontaine",  livros:["Equity","Justice","Order"] },
+  { reg:"Natlan",    livros:["Contention","Kindling","Conflict"] }
+];
+const NOMES_DIAS = ["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
+
+/* =====================================================
+   UTILIDADES
+   ===================================================== */
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("pt-BR");
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+const iniciais = nome => nome.replace(/\(.*\)/, "").trim().split(/\s+/).slice(0, 2).map(p => p[0]).join("").toUpperCase();
+
+let contaCarregada = {};   // nome normalizado -> { nivel, talento }
+let personagemAtual = null;
+let ultimoResultado = null;
+
+/* =====================================================
+   PREFERÊNCIAS PESSOAIS (guardadas só neste navegador)
+   ===================================================== */
+const lerPref = (k, padrao) => { try { const v = localStorage.getItem(k); return v === null ? padrao : v; } catch (e) { return padrao; } };
+const gravarPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+const favs = new Set();
+try { JSON.parse(lerPref("orionFavs", "[]")).forEach(n => favs.add(n)); } catch (e) {}
+function alternarFav(nome) {
+  favs.has(nome) ? favs.delete(nome) : favs.add(nome);
+  gravarPref("orionFavs", JSON.stringify([...favs]));
+}
+let soFav = false;
+
+// Nome de quem usa o site (clique em "mudar nome" para trocar)
+const NOME_PADRAO = "Fernanda";
+function mostrarNome() { $("nomeUsuario").textContent = lerPref("orionNome", NOME_PADRAO); }
+$("mudarNome").addEventListener("click", () => {
+  const n = prompt("Como você quer ser chamada?", lerPref("orionNome", NOME_PADRAO));
+  if (n && n.trim()) { gravarPref("orionNome", n.trim().slice(0, 20)); mostrarNome(); }
+});
+mostrarNome();
+$("hudCount").textContent = PERSONAGENS.length;
+
+// Cor de destaque do site
+const TEMAS = [["Dourado","#e8c872"], ["Azul","#6cc4ff"], ["Rosa","#ff8fb8"], ["Verde","#7ee0a0"], ["Roxo","#b99cff"]];
+function aplicarTema(cor) {
+  document.documentElement.style.setProperty("--ouro", cor);
+  document.querySelectorAll(".tema").forEach(t => t.classList.toggle("on", t.dataset.cor === cor));
+}
+TEMAS.forEach(([nome, cor]) => {
+  const b = document.createElement("button");
+  b.className = "tema"; b.style.background = cor; b.dataset.cor = cor;
+  b.title = nome; b.setAttribute("aria-label", "Cor " + nome);
+  b.addEventListener("click", () => { aplicarTema(cor); gravarPref("orionCor", cor); });
+  $("temas").appendChild(b);
+});
+const corSalva = lerPref("orionCor", TEMAS[0][1]);
+aplicarTema(TEMAS.some(t => t[1] === corSalva) ? corSalva : TEMAS[0][1]);
+
+/* =====================================================
+   IMAGENS
+   ===================================================== */
+// Endereço da imagem (mesmo usado pelo genshin-builds.com). Se não carregar,
+// continuam as iniciais do personagem.
+function imgUrls(p, largura) {
+  const caminho = p.isArma ? `weapons/${p.slug}.png` : `characters/${p.slug}/image.png`;
+  const direto = `https://images.genshin-builds.com/genshin/${caminho}`;
+  return [
+    direto,
+    `https://i2.wp.com/images.genshin-builds.com/genshin/${caminho}?strip=all&quality=85&w=${largura}`,
+    `https://wsrv.nl/?url=${encodeURIComponent(direto)}&w=${largura}`
+  ];
+}
+// Slug do nome de um material (ex.: "Boreal Wolf's Milk Tooth" -> boreal_wolfs_milk_tooth)
+function slugMat(nome) {
+  return nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+}
+const IMG_ESPECIAIS = { "Mora": "mora", "Livros de EXP épicos (equivalente)": "heros_wit", "Coroa da Sabedoria": "crown_of_insight" };
+// Descobre a imagem de uma linha do resultado. Nomes genéricos (sem material cadastrado) ficam sem imagem.
+function imagemMaterial(chave) {
+  if (IMG_ESPECIAIS[chave]) return IMG_ESPECIAIS[chave];
+  if (/^(Livro de talento|Material de|Inimigo comum|EXP do personagem|Gema de ascensão|Especialidade local$)/.test(chave)) return "";
+  return slugMat(chave.includes(": ") ? chave.split(": ")[1] : chave);
+}
+function iconeMaterial(chave) {
+  const s = imagemMaterial(chave);
+  if (!s) return `<span class="mi-vazio"></span>`;
+  return `<img class="mi" alt="" loading="lazy" src="https://i2.wp.com/images.genshin-builds.com/genshin/materials/${s}.png?strip=all&quality=85&w=64" onerror="this.style.visibility='hidden'">`;
+}
+// Monta a tabela de materiais (com imagens) usada nos cálculos de personagem e de arma
+function htmlTabela(total) {
+  const chaves = Object.keys(total);
+  let h = "<table><tr><th>Material</th><th style='text-align:right'>Quantidade</th></tr>";
+  chaves.forEach(k => { h += `<tr><td class="mat">${iconeMaterial(k)}<span>${k}</span></td><td class="n">${fmt(total[k])}</td></tr>`; });
+  return h + "</table>";
+}
+function ligarImagem(caixa, p, largura, preguicosa) {
+  if (!p.slug) return;
+  const urls = imgUrls(p, largura);
+  let i = 0;
+  const im = new Image();
+  im.alt = ""; im.decoding = "async";
+  if (preguicosa) im.loading = "lazy";
+  im.addEventListener("load", () => caixa.classList.add("ok"));
+  im.addEventListener("error", () => { if (++i < urls.length) im.src = urls[i]; else im.remove(); });
+  im.src = urls[0];
+  caixa.appendChild(im);
+}
+
+/* =====================================================
+   ABAS
+   ===================================================== */
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("ativo"));
+    document.querySelectorAll("section").forEach(s => s.classList.remove("ativa"));
+    btn.classList.add("ativo");
+    $(btn.dataset.aba).classList.add("ativa");
+    if (btn.dataset.aba === "lista") mostrarLista();
+  });
+});
+
+/* =====================================================
+   FILTROS E GRADE
+   ===================================================== */
+const filtros = { arma: new Set(), rar: new Set(), el: new Set() };
+let sentidoCrescente = false;
+
+function criarChips(destino, opcoes, conjunto) {
+  opcoes.forEach(([valor, texto]) => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = texto;
+    b.addEventListener("click", () => {
+      conjunto.has(valor) ? conjunto.delete(valor) : conjunto.add(valor);
+      b.classList.toggle("on");
+      desenharGrade();
+    });
+    $(destino).appendChild(b);
+  });
+}
+criarChips("fArma", Object.entries(ARMAS), filtros.arma);
+criarChips("fRar", [[5,"5★"],[4,"4★"]], filtros.rar);
+criarChips("fEl", Object.entries(ELEMENTOS).filter(([k]) => k), filtros.el);
+
+$("busca").addEventListener("input", desenharGrade);
+$("ordem").addEventListener("change", desenharGrade);
+$("sentido").addEventListener("click", () => { sentidoCrescente = !sentidoCrescente; desenharGrade(); });
+$("soFav").addEventListener("click", () => { soFav = !soFav; $("soFav").classList.toggle("on", soFav); desenharGrade(); });
+$("limpar").addEventListener("click", () => {
+  Object.values(filtros).forEach(s => s.clear());
+  document.querySelectorAll(".chip.on").forEach(c => c.classList.remove("on"));
+  soFav = false;
+  $("busca").value = "";
+  desenharGrade();
+});
+
+function desenharGrade() {
+  const q = norm($("busca").value);
+  const ordem = $("ordem").value;
+  let lista = PERSONAGENS.filter(p =>
+    (!q || norm(p.nome).includes(q)) &&
+    (!soFav || favs.has(p.nome)) &&
+    (!filtros.arma.size || filtros.arma.has(p.arma)) &&
+    (!filtros.rar.size || filtros.rar.has(p.rar)) &&
+    (!filtros.el.size || filtros.el.has(p.el))
+  );
+
+  const cmp = {
+    data: (a, b) => b.data - a.data,                       // mais novos primeiro
+    nome: (a, b) => a.nome.localeCompare(b.nome),
+    raridade: (a, b) => b.rar - a.rar || a.nome.localeCompare(b.nome),
+    elemento: (a, b) => ELEMENTOS[a.el].localeCompare(ELEMENTOS[b.el]) || a.nome.localeCompare(b.nome)
+  }[ordem];
+  lista.sort(cmp);
+  if (sentidoCrescente) lista.reverse();
+
+  $("contagem").textContent = lista.length + " personagem(ns)";
+  const grade = $("grade");
+  grade.innerHTML = "";
+  if (!lista.length) {
+    const msg = soFav && !favs.size ? "Você ainda não favoritou ninguém. Toque na ★ de um personagem para guardar aqui." : "Nenhum personagem encontrado. Tente mudar os filtros.";
+    grade.innerHTML = "<div class='vazio' style='grid-column:1/-1'>" + msg + "</div>";
+    return;
+  }
+
+  lista.forEach(p => {
+    const dono = contaCarregada[norm(p.nome)];
+    const b = document.createElement("button");
+    b.className = "pers r" + p.rar;
+    let tag = "";
+    if (dono) tag = `<span class="tag conta">Nv ${dono.nivel}</span>`;
+    else if (p.marca === "beta") tag = `<span class="tag">Beta</span>`;
+    b.innerHTML =
+      `<div class="arte"><span class="mono">${iniciais(p.nome)}</span>` +
+      `<span class="el el-${CLASSE_EL[p.el]}" title="${ELEMENTOS[p.el]}"></span>${tag}` +
+      `<span class="fav${favs.has(p.nome) ? " on" : ""}" role="button" aria-label="Favoritar ${p.nome}">★</span></div>` +
+      `<div class="nome">${p.nome}</div>`;
+    ligarImagem(b.querySelector(".arte"), p, 256, true);
+    b.querySelector(".fav").addEventListener("click", e => {
+      e.stopPropagation();
+      alternarFav(p.nome);
+      if (soFav) desenharGrade(); else e.currentTarget.classList.toggle("on", favs.has(p.nome));
+    });
+    b.addEventListener("click", () => abrirJanela(p));
+    grade.appendChild(b);
+  });
+}
+
+/* =====================================================
+   JANELA DO CALCULO
+   ===================================================== */
+NIVEIS.forEach(n => { $("lvAtual").add(new Option("Nível " + n, n)); $("lvAlvo").add(new Option("Nível " + n, n)); });
+
+const NOMES_TALENTOS = ["Ataque normal", "Habilidade", "Supremo"];
+function montarTalentos(atual, alvo) {
+  $("talentos").innerHTML = NOMES_TALENTOS.map((n, i) =>
+    `<div class="tal-linha"><span>${n}</span>` +
+    `<input type="number" min="1" max="10" id="tA${i}" value="${atual}">` +
+    `<input type="number" min="1" max="10" id="tB${i}" value="${alvo}"></div>`
+  ).join("");
+}
+
+function abrirJanela(p) {
+  personagemAtual = p;
+  $("jNome").textContent = p.nome;
+  $("jBadges").innerHTML =
+    `<span class="badge">${p.rar}★</span><span class="badge">${ELEMENTOS[p.el]}</span>` +
+    `<span class="badge">${ARMAS[p.arma]}</span>` +
+    (p.marca === "beta"
+      ? `<span class="badge">Dados em beta</span>`
+      : `<span class="badge">Lançado em ${new Date(p.data * 1000).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</span>`);
+
+  const foto = $("jFoto");
+  foto.className = "jfoto r" + p.rar;
+  foto.innerHTML = `<span class="mono">${iniciais(p.nome)}</span>`;
+  ligarImagem(foto, p, 320, false);
+  atualizarJFav();
+
+  const dono = contaCarregada[norm(p.nome)];
+  const faixa = dono ? (NIVEIS.filter(n => n <= dono.nivel).pop() || 1) : 1;
+  $("lvAtual").value = faixa;
+  $("lvAlvo").value = 90;
+  montarTalentos(dono ? Math.min(dono.talento, 10) : 1, 10);
+  $("resultado").style.display = "none";
+  $("fundo").classList.add("aberto");
+}
+function atualizarJFav() {
+  const e = favs.has(personagemAtual.nome);
+  $("jFav").textContent = e ? "★ Nos favoritos" : "☆ Favoritar";
+  $("jFav").classList.toggle("on", e);
+}
+$("jFav").addEventListener("click", () => { alternarFav(personagemAtual.nome); atualizarJFav(); desenharGrade(); });
+function fecharJanela() { $("fundo").classList.remove("aberto"); }
+$("fechar").addEventListener("click", fecharJanela);
+$("fundo").addEventListener("click", e => { if (e.target === $("fundo")) fecharJanela(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { fecharJanela(); fecharJanelaArma(); } });
+
+function nomeGema(p, tier) {
+  return p.el ? `${GEMAS[p.el]} ${TAM_GEMA[tier]}` : `Gema de ascensão (${TAM_GEMA[tier]})`;
+}
+
+function calcular() {
+  const p = personagemAtual;
+  const mat = MATERIAIS[p.nome] || {};
+  const de = parseInt($("lvAtual").value), ate = parseInt($("lvAlvo").value);
+  if (ate < de) { alert("O nível desejado precisa ser maior ou igual ao atual."); return; }
+
+  const talDe = [0,1,2].map(i => parseInt($("tA"+i).value) || 1);
+  const talAte = [0,1,2].map(i => parseInt($("tB"+i).value) || 1);
+  for (let i = 0; i < 3; i++) {
+    if (talAte[i] < talDe[i]) { alert("O talento desejado de '" + NOMES_TALENTOS[i] + "' precisa ser maior ou igual ao atual."); return; }
+  }
+
+  const total = {};
+  const somar = (nome, qtd) => { if (qtd > 0) total[nome] = (total[nome] || 0) + qtd; };
+  const nLocal = mat.local ? `Especialidade local: ${mat.local}` : "Especialidade local";
+  const nChefe = mat.chefe ? `Chefe normal: ${mat.chefe}` : "Material de chefe normal";
+  const nComum = t => (mat.comum ? `Inimigo comum: ${mat.comum}` : "Inimigo comum") + ` (tier ${t + 1})`;
+
+  // Ascensões
+  ASCENSOES.forEach(a => {
+    if (a.nivel >= de && a.nivel < ate) {
+      somar("Mora", a.mora);
+      somar(nomeGema(p, a.tGema), a.gema);
+      somar(nLocal, a.local);
+      if (!p.viajante) somar(nChefe, a.chefe);   // Viajante não usa material de chefe normal
+      somar(nComum(a.tComum), a.comum);
+    }
+  });
+
+  // EXP
+  const exp = Math.max(0, (EXP_ACUMULADA[ate] || 0) - (EXP_ACUMULADA[de] || 0));
+  if (exp > 0) {
+    somar("EXP do personagem (pontos)", exp);
+    somar("Livros de EXP épicos (equivalente)", Math.ceil(exp / 20000));
+    somar("Mora", Math.ceil(exp / 5));
+  }
+
+  // Talentos
+  const nLivro = t => (mat.livro ? `${NOMES_LIVRO[t]} of ${mat.livro}` : `Livro de talento (${NOMES_LIVRO[t]})`);
+  const nSem = mat.semanal ? `Chefe semanal: ${mat.semanal}` : "Material de chefe semanal";
+  for (let i = 0; i < 3; i++) {
+    for (let n = talDe[i] + 1; n <= talAte[i]; n++) {
+      const t = TALENTOS[n]; if (!t) continue;
+      somar(nLivro(t.livro[0]), t.livro[1]);
+      somar(nComum(t.comum[0]), t.comum[1]);
+      somar("Mora", t.mora);
+      somar(nSem, t.semanal);
+    }
+    if (talAte[i] >= 10 && talDe[i] < 10) somar("Coroa da Sabedoria", 1);
+  }
+
+  ultimoResultado = { nome: p.nome, de, ate, talDe, talAte, total };
+  desenharResultado();
+}
+
+function desenharResultado() {
+  const r = ultimoResultado;
+  const chaves = Object.keys(r.total);
+  let html = `<p class="aviso" style="margin-top:0">${r.nome}: nível ${r.de} → ${r.ate} · talentos ` +
+    r.talDe.map((d, i) => d + "→" + r.talAte[i]).join(" / ") + `</p>`;
+  if (!chaves.length) html += "<p class='aviso'>Nada a calcular com esses valores.</p>";
+  else html += htmlTabela(r.total);
+  if (!MATERIAIS[r.nome]) html += `<p class="aviso">Os nomes dos materiais de chefe, especialidade local, inimigos comuns e livros ainda não foram cadastrados para este personagem (veja MATERIAIS no código).</p>`;
+  $("tabelaResultado").innerHTML = html;
+  $("resultado").style.display = "block";
+}
+$("btnCalcular").addEventListener("click", calcular);
+
+/* =====================================================
+   ARMAS
+   ===================================================== */
+const filtroRarArma = new Set();
+let armaAtual = null, ultimoResultadoArma = null;
+
+[[5,"5★"], [4,"4★"], [3,"3★"], [2,"2★"], [1,"1★"]].forEach(([v, txt]) => {
+  const b = document.createElement("button");
+  b.className = "chip"; b.textContent = txt;
+  b.addEventListener("click", () => { filtroRarArma.has(v) ? filtroRarArma.delete(v) : filtroRarArma.add(v); b.classList.toggle("on"); desenharArmas(); });
+  $("fRarArma").appendChild(b);
+});
+$("buscaArma").addEventListener("input", desenharArmas);
+$("ordemArma").addEventListener("change", desenharArmas);
+$("limparArma").addEventListener("click", () => {
+  filtroRarArma.clear();
+  document.querySelectorAll("#fRarArma .chip.on").forEach(c => c.classList.remove("on"));
+  $("buscaArma").value = "";
+  desenharArmas();
+});
+
+function desenharArmas() {
+  const q = norm($("buscaArma").value);
+  const lista = CATALOGO_ARMAS.filter(a => (!q || norm(a.nome).includes(q)) && (!filtroRarArma.size || filtroRarArma.has(a.rar)));
+  lista.sort($("ordemArma").value === "nome"
+    ? (a, b) => a.nome.localeCompare(b.nome)
+    : (a, b) => b.rar - a.rar || a.nome.localeCompare(b.nome));
+  $("contagemArma").textContent = lista.length + " arma(s)";
+  const grade = $("gradeArma");
+  grade.innerHTML = "";
+  if (!lista.length) { grade.innerHTML = "<div class='vazio' style='grid-column:1/-1'>Nenhuma arma encontrada. Tente mudar os filtros.</div>"; return; }
+  lista.forEach(a => {
+    const b = document.createElement("button");
+    b.className = "pers arma r" + a.rar;
+    b.innerHTML = `<div class="arte"><span class="mono">${iniciais(a.nome)}</span>${a.marca === "beta" ? '<span class="tag">Beta</span>' : ""}</div><div class="nome"></div>`;
+    b.querySelector(".nome").textContent = a.nome;
+    ligarImagem(b.querySelector(".arte"), a, 256, true);
+    b.addEventListener("click", () => abrirJanelaArma(a));
+    grade.appendChild(b);
+  });
+}
+
+NIVEIS.forEach(n => { $("aLvAtual").add(new Option("Nível " + n, n)); $("aLvAlvo").add(new Option("Nível " + n, n)); });
+
+function abrirJanelaArma(a) {
+  armaAtual = a;
+  $("aNome").textContent = a.nome;
+  const tipo = ARMAS_TIPO[a.nome];
+  $("aBadges").innerHTML = `<span class="badge">${a.rar}★</span>` + (tipo ? `<span class="badge">${ARMAS[tipo]}</span>` : "") +
+    (a.marca === "beta" ? `<span class="badge">Dados em beta</span>` : "");
+  const foto = $("aFoto");
+  foto.className = "jfoto arma r" + a.rar;
+  foto.innerHTML = `<span class="mono">${iniciais(a.nome)}</span>`;
+  ligarImagem(foto, a, 320, false);
+  const temCalculo = !!ASC_ARMA[a.rar];
+  $("aCalculo").style.display = temCalculo ? "block" : "none";
+  $("aSemDados").style.display = temCalculo ? "none" : "block";
+  $("aLvAtual").value = 1; $("aLvAlvo").value = 90;
+  $("resultadoArma").style.display = "none";
+  $("fundoArma").classList.add("aberto");
+}
+function fecharJanelaArma() { $("fundoArma").classList.remove("aberto"); }
+$("fecharArma").addEventListener("click", fecharJanelaArma);
+$("fundoArma").addEventListener("click", e => { if (e.target === $("fundoArma")) fecharJanelaArma(); });
+
+function calcularArma() {
+  const w = armaAtual, tabela = ASC_ARMA[w.rar];
+  const de = parseInt($("aLvAtual").value), ate = parseInt($("aLvAlvo").value);
+  if (ate < de) { alert("O nível desejado precisa ser maior ou igual ao atual."); return; }
+  const fam = ARMAS_MAT[w.nome];
+  const nome = (grupo, i, tier, generico) => fam ? FAM_ARMA[grupo][fam[i]][tier] : `${generico} (tier ${tier + 1})`;
+  const total = {};
+  const somar = (n, q) => { if (q > 0) total[n] = (total[n] || 0) + q; };
+  tabela.forEach(f => {
+    if (f.nivel >= de && f.nivel < ate) {
+      somar("Mora", f.mora);
+      somar(nome("dom", 0, f.dom[0], "Material de domínio"), f.dom[1]);
+      somar(nome("eli", 1, f.eli[0], "Material de inimigo de elite"), f.eli[1]);
+      somar(nome("com", 2, f.com[0], "Material de inimigo comum"), f.com[1]);
+    }
+  });
+  ultimoResultadoArma = { nome: w.nome, de, ate, total, conhecida: !!fam };
+  desenharResultadoArma();
+}
+function desenharResultadoArma() {
+  const r = ultimoResultadoArma;
+  let html = `<p class="aviso" style="margin-top:0">${r.nome}: nível ${r.de} → ${r.ate}</p>`;
+  html += Object.keys(r.total).length ? htmlTabela(r.total) : "<p class='aviso'>Nada a calcular com esses valores.</p>";
+  html += `<p class="aviso">Não inclui os minérios de aprimoramento (EXP da arma).` +
+    (r.conhecida ? "" : " Os nomes dos materiais desta arma ainda não foram cadastrados (veja ARMAS_MAT no código).") + `</p>`;
+  $("tabelaArma").innerHTML = html;
+  $("resultadoArma").style.display = "block";
+}
+$("btnCalcularArma").addEventListener("click", calcularArma);
+$("btnSalvarArma").addEventListener("click", () => { if (ultimoResultadoArma) salvarNaLista(ultimoResultadoArma.total); });
+desenharArmas();
+
+/* =====================================================
+   ARTEFATOS
+   ===================================================== */
+const CONJUNTOS = [
+  ["Gladiator's Finale","2: ATQ +18% · 4: +35% dano de ataque normal (espada, lança, claymore)"],
+  ["Wanderer's Troupe","2: Perícia Elemental +80 · 4: +35% dano de ataque carregado (catalisador/arco)"],
+  ["Noblesse Oblige","2: +20% dano de Supremo · 4: Supremo dá +20% ATQ ao time"],
+  ["Emblem of Severed Fate","2: Recarga +20% · 4: dano do Supremo +25% da Recarga (máx. 75%)"],
+  ["Viridescent Venerer","2: +15% dano Anemo · 4: reduz resistência elemental de inimigos (Swirl)"],
+  ["Crimson Witch of Flames","2: +15% dano Pyro · 4: potencializa Vaporize/Melt e Overloaded/Burning"],
+  ["Thundering Fury","2: +15% dano Electro · 4: potencializa reações Electro; reduz recarga da Perícia"],
+  ["Blizzard Strayer","2: +15% dano Cryo · 4: bônus Crit contra inimigos congelados/Cryo"],
+  ["Heart of Depth","2: +15% dano Hydro · 4: +30% dano de ataque normal/carregado após Perícia"],
+  ["Retracing Bolide","2: Escudo +35% · 4: +40% dano normal/carregado com escudo"],
+  ["Archaic Petra","2: +15% dano Geo · 4: bônus de elemento ao time ao pegar cristal"],
+  ["Tenacity of the Millelith","2: Vida +20% · 4: Perícia dá +20% ATQ e +30% Escudo ao time"],
+  ["Maiden Beloved","2: +15% cura · 4: cura do Supremo/Perícia aumenta cura recebida do time"],
+  ["Shimenawa's Reminiscence","2: ATQ +18% · 4: +50% dano de normal/carregado/plunge (gasta 15 de energia)"],
+  ["Husk of Opulent Dreams","2: DEF +30% · 4: DEF/Geo dano com folhas (personagens Geo)"],
+  ["Ocean-Hued Clam","2: Cura +15% · 4: cura vira dano Hydro (suportes curandeiros)"],
+  ["Vermillion Hereafter","2: ATQ +18% · 4: +8% ATQ ao usar Supremo; ganha mais com Vida perdida"],
+  ["Echoes of an Offering","2: ATQ +18% · 4: ataque normal pode dar bônus de ATQ (aprox. +70%)"],
+  ["Deepwood Memories","2: +15% dano Dendro · 4: reduz resistência Dendro de inimigos"],
+  ["Gilded Dreams","2: Proficiência +80 · 4: bônus de ATQ/Proficiência conforme o time"],
+  ["Desert Pavilion Chronicle","2: +15% dano Anemo · 4: bônus de dano normal/carregado/plunge após ataque carregado"],
+  ["Flower of Paradise Lost","2: Proficiência +80 · 4: bônus em reações de Bloom (Dendro)"],
+  ["Nymph's Dream","2: +15% dano Hydro · 4: bônus de ATQ/dano Hydro com golpes"],
+  ["Vourukasha's Glow","2: Vida +20% · 4: bônus de dano de Perícia/Supremo após sofrer dano"],
+  ["Marechaussee Hunter","2: +15% dano de ataque carregado · 4: Crit Rate após mudar Vida"],
+  ["Golden Troupe","2: +20% dano de Perícia · 4: +25% dano de Perícia (+25% fora de campo)"],
+  ["Song of Days Past","2: +15% cura · 4: cura acumula e vira dano para o time"],
+  ["Nighttime Whispers in the Echoing Woods","2: ATQ +18% · 4: bônus de dano Geo após Perícia"],
+  ["Fragment of Harmonic Whimsy","2: ATQ +18% · 4: bônus de dano conforme Vida mudando"],
+  ["Unfinished Reverie","2: ATQ +18% · 4: bônus de dano de Burning/Pyro fora de combate"],
+  ["Scroll of the Hero of Cinder City","2: Recarga +20% · 4: bônus de dano de reação Nightsoul"],
+  ["Obsidian Codex","2: ATQ +18% · 4: Crit Rate com Nightsoul"],
+  ["Finale of the Deep Galleries","2: +15% dano Cryo · 4: bônus de dano normal/Supremo Cryo"],
+  ["Long Night's Oath","2: +20% dano plunge · 4: ataque plunge dá bônus de dano"]
+];
+// [nome, [conjuntos], areia, taça, tiara, substatus]
+const BUILDS = [
+  ["Hu Tao",["Crimson Witch of Flames","Shimenawa's Reminiscence"],"Vida%","Dano Pyro","Crit Rate/Dano","Crit, Proficiência, Vida%"],
+  ["Raiden Shogun",["Emblem of Severed Fate"],"Recarga","Dano Electro","Crit Rate/Dano","Recarga, Crit, ATQ%"],
+  ["Nahida",["Deepwood Memories","Gilded Dreams"],"Proficiência","Proficiência","Crit Rate","Proficiência, Crit, Recarga"],
+  ["Furina",["Golden Troupe","Marechaussee Hunter"],"Vida%","Dano Hydro","Crit Rate/Dano","Crit, Vida%, Recarga"],
+  ["Xiangling",["Emblem of Severed Fate","Crimson Witch of Flames"],"Recarga","Dano Pyro","Crit Rate/Dano","Recarga, Crit, Proficiência"],
+  ["Bennett",["Noblesse Oblige","Instructor"],"Recarga","Vida%","Cura","Recarga, Vida%"],
+  ["Kaedehara Kazuha",["Viridescent Venerer"],"Proficiência","Proficiência","Proficiência","Proficiência, Recarga"],
+  ["Zhongli",["Tenacity of the Millelith","Archaic Petra"],"Vida%","Vida%","Crit Rate/Dano","Vida%, Recarga, Crit"],
+  ["Yelan",["Emblem of Severed Fate"],"Recarga","Dano Hydro","Crit Rate/Dano","Crit, Recarga, Vida%"],
+  ["Kamisato Ayaka",["Blizzard Strayer"],"ATQ%","Dano Cryo","Crit Dano","Crit, ATQ%, Recarga"],
+  ["Ganyu",["Wanderer's Troupe","Blizzard Strayer"],"ATQ%","Dano Cryo","Crit Rate/Dano","Crit, ATQ%, Proficiência"],
+  ["Neuvillette",["Marechaussee Hunter"],"Vida%","Dano Hydro","Crit Rate/Dano","Crit, Vida%"],
+  ["Nilou",["Tenacity of the Millelith"],"Vida%","Vida%","Crit Rate/Dano","Vida%, Proficiência"],
+  ["Albedo",["Husk of Opulent Dreams"],"DEF%","Dano Geo","Crit Rate/Dano","DEF%, Crit"],
+  ["Xingqiu",["Emblem of Severed Fate"],"Recarga","Dano Hydro","Crit Rate/Dano","Recarga, Crit, ATQ%"],
+  ["Fischl",["Thundering Fury"],"ATQ%","Dano Electro","Crit Rate/Dano","Crit, ATQ%, Recarga"],
+  ["Keqing",["Thundering Fury","Gladiator's Finale"],"ATQ%","Dano Electro","Crit Rate/Dano","Crit, ATQ%, Recarga"],
+  ["Diluc",["Crimson Witch of Flames"],"ATQ%","Dano Pyro","Crit Rate/Dano","Crit, ATQ%, Proficiência"],
+  ["Klee",["Crimson Witch of Flames"],"ATQ%","Dano Pyro","Crit Rate/Dano","Crit, ATQ%, Recarga"],
+  ["Yae Miko",["Gilded Dreams","Thundering Fury"],"ATQ%","Dano Electro","Crit Rate/Dano","Crit, ATQ%, Proficiência"],
+  ["Sangonomiya Kokomi",["Ocean-Hued Clam","Maiden Beloved"],"Vida%","Vida%","Cura","Vida%, Recarga"],
+  ["Yoimiya",["Shimenawa's Reminiscence","Crimson Witch of Flames"],"ATQ%","Dano Pyro","Crit Rate/Dano","Crit, ATQ%"],
+  ["Wanderer",["Desert Pavilion Chronicle","Viridescent Venerer"],"ATQ%","Dano Anemo","Crit Rate/Dano","Crit, ATQ%"],
+  ["Navia",["Nighttime Whispers in the Echoing Woods"],"ATQ%","Dano Geo","Crit Rate/Dano","Crit, ATQ%"],
+  ["Arlecchino",["Fragment of Harmonic Whimsy","Unfinished Reverie"],"ATQ%","Dano Pyro","Crit Rate/Dano","Crit, ATQ%"],
+  ["Cyno",["Thundering Fury","Gladiator's Finale"],"Proficiência","Dano Electro","Crit Rate/Dano","Crit, Proficiência, ATQ%"],
+  ["Alhaitham",["Gilded Dreams","Deepwood Memories"],"Proficiência","Dano Dendro","Crit Rate/Dano","Crit, Proficiência"],
+  ["Tighnari",["Wanderer's Troupe","Gilded Dreams"],"Proficiência","Dano Dendro","Crit Rate/Dano","Crit, Proficiência"],
+  ["Venti",["Viridescent Venerer"],"Recarga","Dano Anemo","Crit Rate/Dano","Recarga, Crit"],
+  ["Kuki Shinobu",["Tenacity of the Millelith","Flower of Paradise Lost"],"Vida%","Vida%","Cura","Vida%, Recarga"],
+  ["Yun Jin",["Husk of Opulent Dreams","Noblesse Oblige"],"DEF%","DEF%","Crit Rate/Dano","DEF%, Recarga"],
+  ["Ningguang",["Archaic Petra"],"ATQ%","Dano Geo","Crit Rate/Dano","Crit, ATQ%"],
+  ["Lyney",["Marechaussee Hunter"],"ATQ%","Dano Pyro","Crit Rate/Dano","Crit, ATQ%"],
+  ["Mavuika",["Obsidian Codex","Scroll of the Hero of Cinder City"],"ATQ%","Dano Pyro","Crit Rate/Dano","Crit, ATQ%"]
+].filter(b => b[1] = b[1].filter(x => CONJUNTOS.some(c => c[0] === x)));
+const SET_PT = {
+  "Gladiator's Finale":"Final do Gladiador","Wanderer's Troupe":"Trupe do Andarilho","Noblesse Oblige":"Nobreza Obrigatória",
+  "Emblem of Severed Fate":"Emblema do Destino Cortado","Viridescent Venerer":"Venerador Verdejante",
+  "Crimson Witch of Flames":"Bruxa Carmesim das Chamas","Thundering Fury":"Fúria Trovejante","Blizzard Strayer":"Desviador da Nevasca",
+  "Heart of Depth":"Coração da Profundeza","Retracing Bolide":"Bólido Retraçado","Archaic Petra":"Petra Arcaica",
+  "Tenacity of the Millelith":"Tenacidade do Millelith","Maiden Beloved":"Donzela Amada","Shimenawa's Reminiscence":"Reminiscência de Shimenawa",
+  "Husk of Opulent Dreams":"Casca de Sonhos Opulentos","Ocean-Hued Clam":"Molusco Cor do Oceano","Vermillion Hereafter":"Além-Vida Vermelhão",
+  "Echoes of an Offering":"Ecos de uma Oferenda","Deepwood Memories":"Memórias da Floresta Profunda","Gilded Dreams":"Sonhos Dourados",
+  "Desert Pavilion Chronicle":"Crônica do Pavilhão do Deserto","Flower of Paradise Lost":"Flor do Paraíso Perdido","Nymph's Dream":"Sonho da Ninfa",
+  "Vourukasha's Glow":"Brilho de Vourukasha","Marechaussee Hunter":"Caçador Marechaussee","Golden Troupe":"Trupe Dourada",
+  "Song of Days Past":"Canção dos Dias Passados","Nighttime Whispers in the Echoing Woods":"Sussurros Noturnos na Floresta Ecoante",
+  "Fragment of Harmonic Whimsy":"Fragmento de Capricho Harmônico","Unfinished Reverie":"Devaneio Inacabado",
+  "Scroll of the Hero of Cinder City":"Pergaminho do Herói da Cidade das Cinzas","Obsidian Codex":"Códice de Obsidiana",
+  "Finale of the Deep Galleries":"Final das Galerias Profundas","Long Night's Oath":"Juramento da Longa Noite"
+};
+const nomeSet = en => SET_PT[en] ? `${SET_PT[en]} (${en})` : en;
+function desenharArtefatos() {
+  const q = norm($("buscaArt").value);
+  const bx = $("buildsArt"), sx = $("setsArt");
+  bx.innerHTML = ""; sx.innerHTML = "";
+  BUILDS.filter(b => !q || norm(b[0]).includes(q) || b[1].some(x => norm(x).includes(q) || norm(SET_PT[x]||'').includes(q))).forEach(b => {
+    const d = document.createElement("div"); d.className = "bcard";
+    d.innerHTML = `<h4></h4><div><span class="l">Conjuntos:</span> <b class="cj"></b></div>` +
+      `<div><span class="l">Ampulheta (areia):</span> <b class="a"></b></div><div><span class="l">Cálice (taça):</span> <b class="t"></b></div>` +
+      `<div><span class="l">Tiara:</span> <b class="r"></b></div><div><span class="l">Substatus:</span> <b class="s"></b></div>`;
+    d.querySelector("h4").textContent = b[0];
+    d.querySelector(".cj").textContent = b[1].map(nomeSet).join(" / ");
+    d.querySelector(".a").textContent = b[2]; d.querySelector(".t").textContent = b[3];
+    d.querySelector(".r").textContent = b[4]; d.querySelector(".s").textContent = b[5];
+    bx.appendChild(d);
+  });
+  CONJUNTOS.filter(c => !q || norm(c[0]).includes(q) || norm(SET_PT[c[0]]||'').includes(q)).forEach(c => {
+    const d = document.createElement("div"); d.className = "bcard";
+    d.innerHTML = "<h4></h4><div></div>";
+    d.querySelector("h4").textContent = nomeSet(c[0]); d.querySelector("div").textContent = c[1];
+    sx.appendChild(d);
+  });
+  if (!bx.children.length) bx.innerHTML = "<div class='vazio'>Nenhuma build para essa busca.</div>";
+}
+$("buscaArt").addEventListener("input", desenharArtefatos);
+desenharArtefatos();
+
+/* =====================================================
+   LISTA SALVA
+   ===================================================== */
+function pegarLista() { try { return JSON.parse(localStorage.getItem("orionLista") || "[]"); } catch (e) { return []; } }
+function guardarLista(l) { try { localStorage.setItem("orionLista", JSON.stringify(l)); } catch (e) {} }
+
+function salvarNaLista(total) {
+  const lista = pegarLista();
+  Object.keys(total).forEach(nome => {
+    const ex = lista.find(i => i.nome === nome);
+    if (ex) ex.qtd += total[nome];
+    else lista.push({ nome, qtd: total[nome], feito: false });
+  });
+  guardarLista(lista);
+  alert("Salvo na sua lista!");
+}
+$("btnSalvar").addEventListener("click", () => { if (ultimoResultado) salvarNaLista(ultimoResultado.total); });
+
+function mostrarLista() {
+  const lista = pegarLista(), div = $("minhaLista");
+  if (!lista.length) { div.innerHTML = "<p class='aviso' style='margin-top:0'>Sua lista está vazia. Faça um cálculo e salve aqui.</p>"; return; }
+  div.innerHTML = "";
+  lista.forEach((item, i) => {
+    const linha = document.createElement("div");
+    linha.className = "check" + (item.feito ? " feito" : "");
+    linha.innerHTML = `<input type="checkbox" ${item.feito ? "checked" : ""}><span>${item.nome}: <strong>${fmt(item.qtd)}</strong></span>`;
+    linha.querySelector("input").addEventListener("change", e => { lista[i].feito = e.target.checked; guardarLista(lista); mostrarLista(); });
+    div.appendChild(linha);
+  });
+}
+$("btnLimpar").addEventListener("click", () => { if (confirm("Apagar toda a lista?")) { guardarLista([]); mostrarLista(); } });
+
+/* =====================================================
+   DOMINIOS POR DIA
+   ===================================================== */
+NOMES_DIAS.forEach((n, i) => $("selDia").add(new Option(n, i)));
+$("selDia").value = new Date().getDay();
+
+function mostrarDia() {
+  const dia = parseInt($("selDia").value);
+  const grupos = dia === 0 ? [0, 1, 2] : [[0, 1, 2, 0, 1, 2][dia - 1]];
+  let html = "<table><tr><th>Região</th><th>Livros abertos</th></tr>";
+  SERIES.forEach(s => { html += `<tr><td>${s.reg}</td><td>${grupos.map(g => s.livros[g]).join(", ")}</td></tr>`; });
+  $("listaDia").innerHTML = html + "</table>";
+}
+$("selDia").addEventListener("change", mostrarDia);
+mostrarDia();
+
+/* =====================================================
+   ENKA.NETWORK (importar pelo UID)
+   ===================================================== */
+// IDs do jogo -> nome. Os demais são resolvidos pela lista do Enka (carregarNomesEnka).
+const ID_PARA_NOME = {
+  10000046:"Hu Tao", 10000052:"Raiden Shogun", 10000030:"Zhongli", 10000089:"Furina",
+  10000073:"Nahida", 10000023:"Xiangling", 10000032:"Bennett", 10000015:"Kaeya",
+  10000031:"Fischl", 10000025:"Xingqiu"
+};
+let nomesEnka = null; // id -> nome em inglês (carregado sob demanda)
+
+async function carregarNomesEnka() {
+  if (nomesEnka) return nomesEnka;
+  nomesEnka = {};
+  try {
+    const base = "https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/";
+    const [chars, loc] = await Promise.all([
+      fetch(base + "characters.json").then(r => r.json()),
+      fetch(base + "loc.json").then(r => r.json())
+    ]);
+    const en = loc.en || {};
+    Object.keys(chars).forEach(id => {
+      const h = chars[id].NameTextMapHash;
+      if (h !== undefined && en[h]) nomesEnka[id] = en[h];
+    });
+  } catch (e) { /* sem a lista, só os IDs conhecidos funcionam */ }
+  return nomesEnka;
+}
+
+const statusUid = $("statusUid");
+const msg = t => { statusUid.textContent = t; };
+
+async function buscarConta() {
+  const uid = $("campoUid").value.trim();
+  if (!/^\d{9,10}$/.test(uid)) { msg("O UID precisa ter 9 ou 10 números."); return; }
+
+  const chave = "enka_" + uid;
+  let guardado = null;
+  try { guardado = JSON.parse(localStorage.getItem(chave) || "null"); } catch (e) {}
+  if (guardado && Date.now() < guardado.expira) { msg("Usando dados guardados (o Enka ainda não atualizou)."); await mostrarConta(guardado.dados); return; }
+
+  msg("Buscando...");
+  try {
+    const resp = await fetch("https://enka.network/api/uid/" + uid + "/");
+    if (resp.status === 400) { msg("UID em formato inválido."); return; }
+    if (resp.status === 404) { msg("Jogador não encontrado. Confira o UID."); return; }
+    if (resp.status === 424) { msg("O jogo está em manutenção. Tente mais tarde."); return; }
+    if (resp.status === 429) { msg("Muitas buscas seguidas. Espere um minuto e tente de novo."); return; }
+    if (!resp.ok) { msg("O Enka está com problema agora (erro " + resp.status + ")."); return; }
+
+    const dados = await resp.json();
+    if (!dados.avatarInfoList || !dados.avatarInfoList.length) {
+      msg("Nenhum personagem na vitrine. No jogo, abra Perfil > Vitrine de personagens e adicione-os.");
+      return;
+    }
+    const ttl = (dados.ttl || 60) * 1000;
+    try { localStorage.setItem(chave, JSON.stringify({ expira: Date.now() + ttl, dados })); } catch (e) {}
+    await mostrarConta(dados);
+  } catch (erro) {
+    msg("Não consegui falar com o Enka. Verifique a internet e tente de novo.");
+  }
+}
+
+async function mostrarConta(dados) {
+  const nomes = await carregarNomesEnka();
+  contaCarregada = {};
+  let ok = 0, fora = 0;
+
+  dados.avatarInfoList.forEach(av => {
+    const nome = ID_PARA_NOME[av.avatarId] || nomes[av.avatarId];
+    const p = nome && PERSONAGENS.find(x => norm(x.nome) === norm(nome));
+    if (!p) { fora++; return; }
+    const nivel = parseInt(av.propMap["4001"].val);
+    const niveis = Object.values(av.skillLevelMap || {});
+    contaCarregada[norm(p.nome)] = { nivel, talento: niveis.length ? Math.min(...niveis) : 1 };
+    ok++;
+  });
+
+  const nick = dados.playerInfo && dados.playerInfo.nickname ? dados.playerInfo.nickname : "jogador";
+  let t = `Conta de ${nick}: ${ok} personagem(ns) importado(s). Eles aparecem com o nível na aba Personagens.`;
+  if (fora) t += ` ${fora} não foram reconhecidos.`;
+  msg(t);
+  desenharGrade();
+}
+$("btnBuscarUid").addEventListener("click", buscarConta);
+
+desenharGrade();
+</script>
+</body>
+</html>
